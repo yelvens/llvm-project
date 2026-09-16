@@ -1717,6 +1717,9 @@ let Predicates = [IsLA64] in {
 def : Pat<(setne GPR:$rj, simm12_plus1:$imm12),
           (SLTU R0, (ADDI_D GPR:$rj, (NegImm simm12_plus1:$imm12)))>;
 } // Predicates = [IsLA64]
+// x != -1: -1 is the largest unsigned value, so sltui x, -1 tests it directly
+// instead of addi + sltu.
+def : Pat<(setne GPR:$rj, -1), (SLTUI GPR:$rj, -1)>;
 def : Pat<(setugt GPR:$rj, GPR:$rk), (SLTU GPR:$rk, GPR:$rj)>;
 def : Pat<(setuge GPR:$rj, GPR:$rk), (XORI (SLTU GPR:$rj, GPR:$rk), 1)>;
 def : Pat<(setule GPR:$rj, GPR:$rk), (XORI (SLTU GPR:$rk, GPR:$rj), 1)>;

@@ -257,22 +257,17 @@ define i64 @setugt_neg1(i64 %x) {
   ret i64 %r
 }
 
-; TODO: Since -1 is the largest unsigned value, this should select to a
-; single sltui x, -1. Expected to change when the one-instruction pattern
-; lands.
 define i64 @setne_neg1(i64 %x) {
 ; LA32-LABEL: setne_neg1:
 ; LA32:       # %bb.0:
 ; LA32-NEXT:    and $a0, $a0, $a1
-; LA32-NEXT:    addi.w $a0, $a0, 1
-; LA32-NEXT:    sltu $a0, $zero, $a0
+; LA32-NEXT:    sltui $a0, $a0, -1
 ; LA32-NEXT:    move $a1, $zero
 ; LA32-NEXT:    ret
 ;
 ; LA64-LABEL: setne_neg1:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    addi.d $a0, $a0, 1
-; LA64-NEXT:    sltu $a0, $zero, $a0
+; LA64-NEXT:    sltui $a0, $a0, -1
 ; LA64-NEXT:    ret
   %c = icmp ne i64 %x, -1
   %r = zext i1 %c to i64
