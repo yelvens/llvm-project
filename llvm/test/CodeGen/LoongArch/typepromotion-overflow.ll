@@ -11,11 +11,11 @@ define zeroext i16 @overflow_add(i16 zeroext %a, i16 zeroext %b) {
 ; LA32R-NEXT:    lu12i.w $a1, 15
 ; LA32R-NEXT:    ori $a1, $a1, 4095
 ; LA32R-NEXT:    and $a1, $a0, $a1
-; LA32R-NEXT:    ori $a2, $zero, 1024
-; LA32R-NEXT:    ori $a0, $zero, 2
-; LA32R-NEXT:    bltu $a2, $a1, .LBB0_2
-; LA32R-NEXT:  # %bb.1:
+; LA32R-NEXT:    ori $a2, $zero, 1025
 ; LA32R-NEXT:    ori $a0, $zero, 5
+; LA32R-NEXT:    bltu $a1, $a2, .LBB0_2
+; LA32R-NEXT:  # %bb.1:
+; LA32R-NEXT:    ori $a0, $zero, 2
 ; LA32R-NEXT:  .LBB0_2:
 ; LA32R-NEXT:    ret
 ;
@@ -25,10 +25,9 @@ define zeroext i16 @overflow_add(i16 zeroext %a, i16 zeroext %b) {
 ; LA32S-NEXT:    ori $a0, $a0, 1
 ; LA32S-NEXT:    bstrpick.w $a0, $a0, 15, 0
 ; LA32S-NEXT:    sltui $a0, $a0, 1025
-; LA32S-NEXT:    xori $a0, $a0, 1
-; LA32S-NEXT:    ori $a1, $zero, 5
+; LA32S-NEXT:    ori $a1, $zero, 2
 ; LA32S-NEXT:    masknez $a1, $a1, $a0
-; LA32S-NEXT:    ori $a2, $zero, 2
+; LA32S-NEXT:    ori $a2, $zero, 5
 ; LA32S-NEXT:    maskeqz $a0, $a2, $a0
 ; LA32S-NEXT:    or $a0, $a0, $a1
 ; LA32S-NEXT:    ret
@@ -39,10 +38,9 @@ define zeroext i16 @overflow_add(i16 zeroext %a, i16 zeroext %b) {
 ; LA64-NEXT:    ori $a0, $a0, 1
 ; LA64-NEXT:    bstrpick.d $a0, $a0, 15, 0
 ; LA64-NEXT:    sltui $a0, $a0, 1025
-; LA64-NEXT:    xori $a0, $a0, 1
-; LA64-NEXT:    ori $a1, $zero, 5
+; LA64-NEXT:    ori $a1, $zero, 2
 ; LA64-NEXT:    masknez $a1, $a1, $a0
-; LA64-NEXT:    ori $a2, $zero, 2
+; LA64-NEXT:    ori $a2, $zero, 5
 ; LA64-NEXT:    maskeqz $a0, $a2, $a0
 ; LA64-NEXT:    or $a0, $a0, $a1
 ; LA64-NEXT:    ret
@@ -61,11 +59,11 @@ define zeroext i16 @overflow_sub(i16 zeroext %a, i16 zeroext %b) {
 ; LA32R-NEXT:    lu12i.w $a1, 15
 ; LA32R-NEXT:    ori $a1, $a1, 4095
 ; LA32R-NEXT:    and $a1, $a0, $a1
-; LA32R-NEXT:    ori $a2, $zero, 1024
-; LA32R-NEXT:    ori $a0, $zero, 2
-; LA32R-NEXT:    bltu $a2, $a1, .LBB1_2
-; LA32R-NEXT:  # %bb.1:
+; LA32R-NEXT:    ori $a2, $zero, 1025
 ; LA32R-NEXT:    ori $a0, $zero, 5
+; LA32R-NEXT:    bltu $a1, $a2, .LBB1_2
+; LA32R-NEXT:  # %bb.1:
+; LA32R-NEXT:    ori $a0, $zero, 2
 ; LA32R-NEXT:  .LBB1_2:
 ; LA32R-NEXT:    ret
 ;
@@ -75,10 +73,9 @@ define zeroext i16 @overflow_sub(i16 zeroext %a, i16 zeroext %b) {
 ; LA32S-NEXT:    ori $a0, $a0, 1
 ; LA32S-NEXT:    bstrpick.w $a0, $a0, 15, 0
 ; LA32S-NEXT:    sltui $a0, $a0, 1025
-; LA32S-NEXT:    xori $a0, $a0, 1
-; LA32S-NEXT:    ori $a1, $zero, 5
+; LA32S-NEXT:    ori $a1, $zero, 2
 ; LA32S-NEXT:    masknez $a1, $a1, $a0
-; LA32S-NEXT:    ori $a2, $zero, 2
+; LA32S-NEXT:    ori $a2, $zero, 5
 ; LA32S-NEXT:    maskeqz $a0, $a2, $a0
 ; LA32S-NEXT:    or $a0, $a0, $a1
 ; LA32S-NEXT:    ret
@@ -89,10 +86,9 @@ define zeroext i16 @overflow_sub(i16 zeroext %a, i16 zeroext %b) {
 ; LA64-NEXT:    ori $a0, $a0, 1
 ; LA64-NEXT:    bstrpick.d $a0, $a0, 15, 0
 ; LA64-NEXT:    sltui $a0, $a0, 1025
-; LA64-NEXT:    xori $a0, $a0, 1
-; LA64-NEXT:    ori $a1, $zero, 5
+; LA64-NEXT:    ori $a1, $zero, 2
 ; LA64-NEXT:    masknez $a1, $a1, $a0
-; LA64-NEXT:    ori $a2, $zero, 2
+; LA64-NEXT:    ori $a2, $zero, 5
 ; LA64-NEXT:    maskeqz $a0, $a2, $a0
 ; LA64-NEXT:    or $a0, $a0, $a1
 ; LA64-NEXT:    ret
@@ -111,11 +107,11 @@ define zeroext i16 @overflow_mul(i16 zeroext %a, i16 zeroext %b) {
 ; LA32R-NEXT:    lu12i.w $a1, 15
 ; LA32R-NEXT:    ori $a1, $a1, 4095
 ; LA32R-NEXT:    and $a1, $a0, $a1
-; LA32R-NEXT:    ori $a2, $zero, 1024
-; LA32R-NEXT:    ori $a0, $zero, 2
-; LA32R-NEXT:    bltu $a2, $a1, .LBB2_2
-; LA32R-NEXT:  # %bb.1:
+; LA32R-NEXT:    ori $a2, $zero, 1025
 ; LA32R-NEXT:    ori $a0, $zero, 5
+; LA32R-NEXT:    bltu $a1, $a2, .LBB2_2
+; LA32R-NEXT:  # %bb.1:
+; LA32R-NEXT:    ori $a0, $zero, 2
 ; LA32R-NEXT:  .LBB2_2:
 ; LA32R-NEXT:    ret
 ;
@@ -125,10 +121,9 @@ define zeroext i16 @overflow_mul(i16 zeroext %a, i16 zeroext %b) {
 ; LA32S-NEXT:    ori $a0, $a0, 1
 ; LA32S-NEXT:    bstrpick.w $a0, $a0, 15, 0
 ; LA32S-NEXT:    sltui $a0, $a0, 1025
-; LA32S-NEXT:    xori $a0, $a0, 1
-; LA32S-NEXT:    ori $a1, $zero, 5
+; LA32S-NEXT:    ori $a1, $zero, 2
 ; LA32S-NEXT:    masknez $a1, $a1, $a0
-; LA32S-NEXT:    ori $a2, $zero, 2
+; LA32S-NEXT:    ori $a2, $zero, 5
 ; LA32S-NEXT:    maskeqz $a0, $a2, $a0
 ; LA32S-NEXT:    or $a0, $a0, $a1
 ; LA32S-NEXT:    ret
@@ -139,10 +134,9 @@ define zeroext i16 @overflow_mul(i16 zeroext %a, i16 zeroext %b) {
 ; LA64-NEXT:    ori $a0, $a0, 1
 ; LA64-NEXT:    bstrpick.d $a0, $a0, 15, 0
 ; LA64-NEXT:    sltui $a0, $a0, 1025
-; LA64-NEXT:    xori $a0, $a0, 1
-; LA64-NEXT:    ori $a1, $zero, 5
+; LA64-NEXT:    ori $a1, $zero, 2
 ; LA64-NEXT:    masknez $a1, $a1, $a0
-; LA64-NEXT:    ori $a2, $zero, 2
+; LA64-NEXT:    ori $a2, $zero, 5
 ; LA64-NEXT:    maskeqz $a0, $a2, $a0
 ; LA64-NEXT:    or $a0, $a0, $a1
 ; LA64-NEXT:    ret
@@ -161,11 +155,11 @@ define zeroext i16 @overflow_shl(i16 zeroext %a, i16 zeroext %b) {
 ; LA32R-NEXT:    lu12i.w $a1, 15
 ; LA32R-NEXT:    ori $a1, $a1, 4095
 ; LA32R-NEXT:    and $a1, $a0, $a1
-; LA32R-NEXT:    ori $a2, $zero, 1024
-; LA32R-NEXT:    ori $a0, $zero, 2
-; LA32R-NEXT:    bltu $a2, $a1, .LBB3_2
-; LA32R-NEXT:  # %bb.1:
+; LA32R-NEXT:    ori $a2, $zero, 1025
 ; LA32R-NEXT:    ori $a0, $zero, 5
+; LA32R-NEXT:    bltu $a1, $a2, .LBB3_2
+; LA32R-NEXT:  # %bb.1:
+; LA32R-NEXT:    ori $a0, $zero, 2
 ; LA32R-NEXT:  .LBB3_2:
 ; LA32R-NEXT:    ret
 ;
@@ -175,10 +169,9 @@ define zeroext i16 @overflow_shl(i16 zeroext %a, i16 zeroext %b) {
 ; LA32S-NEXT:    ori $a0, $a0, 1
 ; LA32S-NEXT:    bstrpick.w $a0, $a0, 15, 0
 ; LA32S-NEXT:    sltui $a0, $a0, 1025
-; LA32S-NEXT:    xori $a0, $a0, 1
-; LA32S-NEXT:    ori $a1, $zero, 5
+; LA32S-NEXT:    ori $a1, $zero, 2
 ; LA32S-NEXT:    masknez $a1, $a1, $a0
-; LA32S-NEXT:    ori $a2, $zero, 2
+; LA32S-NEXT:    ori $a2, $zero, 5
 ; LA32S-NEXT:    maskeqz $a0, $a2, $a0
 ; LA32S-NEXT:    or $a0, $a0, $a1
 ; LA32S-NEXT:    ret
@@ -189,10 +182,9 @@ define zeroext i16 @overflow_shl(i16 zeroext %a, i16 zeroext %b) {
 ; LA64-NEXT:    ori $a0, $a0, 1
 ; LA64-NEXT:    bstrpick.d $a0, $a0, 15, 0
 ; LA64-NEXT:    sltui $a0, $a0, 1025
-; LA64-NEXT:    xori $a0, $a0, 1
-; LA64-NEXT:    ori $a1, $zero, 5
+; LA64-NEXT:    ori $a1, $zero, 2
 ; LA64-NEXT:    masknez $a1, $a1, $a0
-; LA64-NEXT:    ori $a2, $zero, 2
+; LA64-NEXT:    ori $a2, $zero, 5
 ; LA64-NEXT:    maskeqz $a0, $a2, $a0
 ; LA64-NEXT:    or $a0, $a0, $a1
 ; LA64-NEXT:    ret
@@ -249,11 +241,11 @@ define i32 @overflow_add_const_limit(i8 zeroext %a, i8 zeroext %b) {
 ; LA32R:       # %bb.0:
 ; LA32R-NEXT:    add.w $a0, $a1, $a0
 ; LA32R-NEXT:    andi $a1, $a0, 255
-; LA32R-NEXT:    ori $a2, $zero, 128
-; LA32R-NEXT:    ori $a0, $zero, 8
-; LA32R-NEXT:    bltu $a2, $a1, .LBB5_2
-; LA32R-NEXT:  # %bb.1:
+; LA32R-NEXT:    ori $a2, $zero, 129
 ; LA32R-NEXT:    ori $a0, $zero, 16
+; LA32R-NEXT:    bltu $a1, $a2, .LBB5_2
+; LA32R-NEXT:  # %bb.1:
+; LA32R-NEXT:    ori $a0, $zero, 8
 ; LA32R-NEXT:  .LBB5_2:
 ; LA32R-NEXT:    ret
 ;
@@ -262,10 +254,9 @@ define i32 @overflow_add_const_limit(i8 zeroext %a, i8 zeroext %b) {
 ; LA32S-NEXT:    add.w $a0, $a1, $a0
 ; LA32S-NEXT:    andi $a0, $a0, 255
 ; LA32S-NEXT:    sltui $a0, $a0, 129
-; LA32S-NEXT:    xori $a0, $a0, 1
-; LA32S-NEXT:    ori $a1, $zero, 16
+; LA32S-NEXT:    ori $a1, $zero, 8
 ; LA32S-NEXT:    masknez $a1, $a1, $a0
-; LA32S-NEXT:    ori $a2, $zero, 8
+; LA32S-NEXT:    ori $a2, $zero, 16
 ; LA32S-NEXT:    maskeqz $a0, $a2, $a0
 ; LA32S-NEXT:    or $a0, $a0, $a1
 ; LA32S-NEXT:    ret
@@ -275,10 +266,9 @@ define i32 @overflow_add_const_limit(i8 zeroext %a, i8 zeroext %b) {
 ; LA64-NEXT:    add.d $a0, $a1, $a0
 ; LA64-NEXT:    andi $a0, $a0, 255
 ; LA64-NEXT:    sltui $a0, $a0, 129
-; LA64-NEXT:    xori $a0, $a0, 1
-; LA64-NEXT:    ori $a1, $zero, 16
+; LA64-NEXT:    ori $a1, $zero, 8
 ; LA64-NEXT:    masknez $a1, $a1, $a0
-; LA64-NEXT:    ori $a2, $zero, 8
+; LA64-NEXT:    ori $a2, $zero, 16
 ; LA64-NEXT:    maskeqz $a0, $a2, $a0
 ; LA64-NEXT:    or $a0, $a0, $a1
 ; LA64-NEXT:    ret
@@ -480,11 +470,11 @@ define i32 @sext_sub_underflow(i8 zeroext %a) {
 ; LA32R-LABEL: sext_sub_underflow:
 ; LA32R:       # %bb.0:
 ; LA32R-NEXT:    addi.w $a1, $a0, -6
-; LA32R-NEXT:    addi.w $a2, $zero, -6
-; LA32R-NEXT:    ori $a0, $zero, 8
-; LA32R-NEXT:    bltu $a2, $a1, .LBB11_2
-; LA32R-NEXT:  # %bb.1:
+; LA32R-NEXT:    addi.w $a2, $zero, -5
 ; LA32R-NEXT:    ori $a0, $zero, 16
+; LA32R-NEXT:    bltu $a1, $a2, .LBB11_2
+; LA32R-NEXT:  # %bb.1:
+; LA32R-NEXT:    ori $a0, $zero, 8
 ; LA32R-NEXT:  .LBB11_2:
 ; LA32R-NEXT:    ret
 ;
@@ -492,10 +482,9 @@ define i32 @sext_sub_underflow(i8 zeroext %a) {
 ; LA32S:       # %bb.0:
 ; LA32S-NEXT:    addi.w $a0, $a0, -6
 ; LA32S-NEXT:    sltui $a0, $a0, -5
-; LA32S-NEXT:    xori $a0, $a0, 1
-; LA32S-NEXT:    ori $a1, $zero, 16
+; LA32S-NEXT:    ori $a1, $zero, 8
 ; LA32S-NEXT:    masknez $a1, $a1, $a0
-; LA32S-NEXT:    ori $a2, $zero, 8
+; LA32S-NEXT:    ori $a2, $zero, 16
 ; LA32S-NEXT:    maskeqz $a0, $a2, $a0
 ; LA32S-NEXT:    or $a0, $a0, $a1
 ; LA32S-NEXT:    ret
@@ -504,10 +493,9 @@ define i32 @sext_sub_underflow(i8 zeroext %a) {
 ; LA64:       # %bb.0:
 ; LA64-NEXT:    addi.d $a0, $a0, -6
 ; LA64-NEXT:    sltui $a0, $a0, -5
-; LA64-NEXT:    xori $a0, $a0, 1
-; LA64-NEXT:    ori $a1, $zero, 16
+; LA64-NEXT:    ori $a1, $zero, 8
 ; LA64-NEXT:    masknez $a1, $a1, $a0
-; LA64-NEXT:    ori $a2, $zero, 8
+; LA64-NEXT:    ori $a2, $zero, 16
 ; LA64-NEXT:    maskeqz $a0, $a2, $a0
 ; LA64-NEXT:    or $a0, $a0, $a1
 ; LA64-NEXT:    ret
@@ -554,11 +542,11 @@ define i32 @safe_sub_underflow_neg(i8 zeroext %a) {
 ; LA32R-LABEL: safe_sub_underflow_neg:
 ; LA32R:       # %bb.0:
 ; LA32R-NEXT:    addi.w $a1, $a0, -4
-; LA32R-NEXT:    ori $a2, $zero, 250
-; LA32R-NEXT:    ori $a0, $zero, 8
-; LA32R-NEXT:    bltu $a2, $a1, .LBB13_2
-; LA32R-NEXT:  # %bb.1:
+; LA32R-NEXT:    ori $a2, $zero, 251
 ; LA32R-NEXT:    ori $a0, $zero, 16
+; LA32R-NEXT:    bltu $a1, $a2, .LBB13_2
+; LA32R-NEXT:  # %bb.1:
+; LA32R-NEXT:    ori $a0, $zero, 8
 ; LA32R-NEXT:  .LBB13_2:
 ; LA32R-NEXT:    ret
 ;
@@ -566,10 +554,9 @@ define i32 @safe_sub_underflow_neg(i8 zeroext %a) {
 ; LA32S:       # %bb.0:
 ; LA32S-NEXT:    addi.w $a0, $a0, -4
 ; LA32S-NEXT:    sltui $a0, $a0, 251
-; LA32S-NEXT:    xori $a0, $a0, 1
-; LA32S-NEXT:    ori $a1, $zero, 16
+; LA32S-NEXT:    ori $a1, $zero, 8
 ; LA32S-NEXT:    masknez $a1, $a1, $a0
-; LA32S-NEXT:    ori $a2, $zero, 8
+; LA32S-NEXT:    ori $a2, $zero, 16
 ; LA32S-NEXT:    maskeqz $a0, $a2, $a0
 ; LA32S-NEXT:    or $a0, $a0, $a1
 ; LA32S-NEXT:    ret
@@ -578,10 +565,9 @@ define i32 @safe_sub_underflow_neg(i8 zeroext %a) {
 ; LA64:       # %bb.0:
 ; LA64-NEXT:    addi.d $a0, $a0, -4
 ; LA64-NEXT:    sltui $a0, $a0, 251
-; LA64-NEXT:    xori $a0, $a0, 1
-; LA64-NEXT:    ori $a1, $zero, 16
+; LA64-NEXT:    ori $a1, $zero, 8
 ; LA64-NEXT:    masknez $a1, $a1, $a0
-; LA64-NEXT:    ori $a2, $zero, 8
+; LA64-NEXT:    ori $a2, $zero, 16
 ; LA64-NEXT:    maskeqz $a0, $a2, $a0
 ; LA64-NEXT:    or $a0, $a0, $a1
 ; LA64-NEXT:    ret

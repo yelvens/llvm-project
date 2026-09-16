@@ -531,13 +531,15 @@ LoongArchTargetLowering::LoongArchTargetLowering(const TargetMachine &TM,
   // On targets with the 32S feature, `select` is expanded into
   // maskeqz + masknez + or (3 instructions), which is more expensive than
   // on most other architectures where a single cmov-like instruction
-  // suffices. Enable a combine that can turn
+  // suffices. Enable combines that can turn
   //   select cond, binop(X, Y), X   ->  binop X, (select cond, Y, 0)
   //   select cond, X, binop(X, Y)   ->  binop X, (select cond, 0, Y)
   // for binop in {add, or, xor, sub}, replacing the 3-insn select (plus
   // the original binop) with a single mask instruction plus the binop.
-  if (Subtarget.has32S())
-    setTargetDAGCombine(ISD::SELECT);
+  // performSELECTCombine only runs on the mask-based select path, so it
+  // re-checks has32S itself; performSETCCSelectCombine applies to the
+  // compare rewrite regardless of how the select is later lowered.
+  setTargetDAGCombine(ISD::SELECT);
 
   // Set DAG combine for 'LSX' feature.
 
@@ -7220,6 +7222,99 @@ static SDValue performSUBCombine(SDNode *N, SelectionDAG &DAG,
   return SDValue();
 }
 
+// (select (setcc x, C, CC), t, f) with a constant on the right of the compare
+// is rewritten to use a setlt/setult condition instead, so the compare is
+// selected with a single slti/sltui. Otherwise setgt/setge with an immediate
+// select to slti + xori, and the xori is redundant because the select masks
+// can absorb the inversion by swapping the true/false values.
+static SDValue performSETCCSelectCombine(SDNode *N, SelectionDAG &DAG,
+                                         const LoongArchSubtarget &Subtarget) {
+  EVT VT = N->getValueType(0);
+  if (VT != Subtarget.getGRLenVT())
+    return SDValue();
+
+  SDValue CondV = N->getOperand(0);
+  if (CondV.getOpcode() != ISD::SETCC || !CondV.hasOneUse())
+    return SDValue();
+
+  SDValue LHS = CondV.getOperand(0);
+  auto *RHSC = dyn_cast<ConstantSDNode>(CondV.getOperand(1));
+  if (!RHSC || LHS.getValueType() != Subtarget.getGRLenVT())
+    return SDValue();
+
+  ISD::CondCode CC = cast<CondCodeSDNode>(CondV.getOperand(2))->get();
+  const APInt &C = RHSC->getAPIntValue();
+  APInt CPlus1 = C + 1;
+
+  bool Swap;
+  ISD::CondCode NewCC;
+  APInt NewImm;
+  switch (CC) {
+  default:
+    return SDValue();
+  // Already the canonical slti/sltui forms.
+  case ISD::SETLT:
+  case ISD::SETULT:
+    return SDValue();
+  case ISD::SETGT:
+    // x > C -> x < C + 1, with the select operands swapped.
+    if (!CPlus1.isSignedIntN(12))
+      return SDValue();
+    NewCC = ISD::SETLT;
+    NewImm = CPlus1;
+    Swap = true;
+    break;
+  case ISD::SETUGT:
+    // C == -1 would wrap C + 1 to 0, changing the result.
+    if (C.isAllOnes() || !CPlus1.isSignedIntN(12))
+      return SDValue();
+    NewCC = ISD::SETULT;
+    NewImm = CPlus1;
+    Swap = true;
+    break;
+  case ISD::SETGE:
+    // x >= C -> x < C, with the select operands swapped.
+    if (!C.isSignedIntN(12))
+      return SDValue();
+    NewCC = ISD::SETLT;
+    NewImm = C;
+    Swap = true;
+    break;
+  case ISD::SETUGE:
+    if (!C.isSignedIntN(12))
+      return SDValue();
+    NewCC = ISD::SETULT;
+    NewImm = C;
+    Swap = true;
+    break;
+  case ISD::SETLE:
+    // x <= C -> x < C + 1.
+    if (!CPlus1.isSignedIntN(12))
+      return SDValue();
+    NewCC = ISD::SETLT;
+    NewImm = CPlus1;
+    Swap = false;
+    break;
+  case ISD::SETULE:
+    if (C.isAllOnes() || !CPlus1.isSignedIntN(12))
+      return SDValue();
+    NewCC = ISD::SETULT;
+    NewImm = CPlus1;
+    Swap = false;
+    break;
+  }
+
+  SDLoc DL(N);
+  SDValue NewSetCC = DAG.getSetCC(DL, CondV.getValueType(), LHS,
+                                  DAG.getConstant(NewImm, DL, LHS.getValueType()),
+                                  NewCC);
+  SDValue TrueV = N->getOperand(1);
+  SDValue FalseV = N->getOperand(2);
+  if (Swap)
+    std::swap(TrueV, FalseV);
+  return DAG.getSelect(DL, VT, NewSetCC, TrueV, FalseV);
+}
+
 // Helper to peek through bitops/trunc/setcc to determine size of source vector.
 // Allows BITCASTCombine to determine what size vector generated a <X x i1>.
 static bool checkBitcastSrcVectorSize(SDValue Src, unsigned Size,
@@ -8029,6 +8124,12 @@ static SDValue performSELECTCombine(SDNode *N, SelectionDAG &DAG,
                                     TargetLowering::DAGCombinerInfo &DCI,
                                     const LoongArchSubtarget &Subtarget) {
   if (DCI.isBeforeLegalizeOps())
+    return SDValue();
+
+  // The binop fold is only profitable on the mask-based select path; on the
+  // branch-based lowering (no 32S) rewriting into a nested select would not
+  // reduce the number of branches.
+  if (!Subtarget.has32S())
     return SDValue();
 
   EVT VT = N->getValueType(0);
@@ -9895,6 +9996,8 @@ SDValue LoongArchTargetLowering::PerformDAGCombine(SDNode *N,
   case ISD::SETCC:
     return performSETCCCombine(N, DAG, DCI, Subtarget);
   case ISD::SELECT:
+    if (SDValue V = performSETCCSelectCombine(N, DAG, Subtarget))
+      return V;
     return performSELECTCombine(N, DAG, DCI, Subtarget);
   case ISD::SHL:
     return performSHLCombine(N, DAG, DCI, Subtarget);

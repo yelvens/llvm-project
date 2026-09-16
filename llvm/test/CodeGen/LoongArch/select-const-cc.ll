@@ -7,21 +7,15 @@
 ; xori is redundant because the masknez/maskeqz selection can absorb the
 ; inversion by swapping the true/false values.
 
-; TODO: A follow-up patch will perform this rewrite. The CHECK lines for
-; sel_gt, sel_ge, sel_ugt, sel_uge, sel_gt_zero, sel_uge_zero, smax_const,
-; umax_const, sel_gt_neg2049 and sel_ge_2047 will drop the xori and swap the
-; masknez/maskeqz operands.
-
 ; --- Signed: setgt / setge / setle ---
 
 define i64 @sel_gt(i64 %x, i64 %a, i64 %b) {
 ; CHECK-LABEL: sel_gt:
 ; CHECK:       # %bb.0:
 ; CHECK-NEXT:    slti $a0, $a0, 6
-; CHECK-NEXT:    xori $a0, $a0, 1
-; CHECK-NEXT:    masknez $a2, $a2, $a0
-; CHECK-NEXT:    maskeqz $a0, $a1, $a0
-; CHECK-NEXT:    or $a0, $a0, $a2
+; CHECK-NEXT:    masknez $a1, $a1, $a0
+; CHECK-NEXT:    maskeqz $a0, $a2, $a0
+; CHECK-NEXT:    or $a0, $a0, $a1
 ; CHECK-NEXT:    ret
   %c = icmp sgt i64 %x, 5
   %r = select i1 %c, i64 %a, i64 %b
@@ -32,10 +26,9 @@ define i64 @sel_ge(i64 %x, i64 %a, i64 %b) {
 ; CHECK-LABEL: sel_ge:
 ; CHECK:       # %bb.0:
 ; CHECK-NEXT:    slti $a0, $a0, 5
-; CHECK-NEXT:    xori $a0, $a0, 1
-; CHECK-NEXT:    masknez $a2, $a2, $a0
-; CHECK-NEXT:    maskeqz $a0, $a1, $a0
-; CHECK-NEXT:    or $a0, $a0, $a2
+; CHECK-NEXT:    masknez $a1, $a1, $a0
+; CHECK-NEXT:    maskeqz $a0, $a2, $a0
+; CHECK-NEXT:    or $a0, $a0, $a1
 ; CHECK-NEXT:    ret
   %c = icmp sge i64 %x, 5
   %r = select i1 %c, i64 %a, i64 %b
@@ -61,10 +54,9 @@ define i64 @sel_ugt(i64 %x, i64 %a, i64 %b) {
 ; CHECK-LABEL: sel_ugt:
 ; CHECK:       # %bb.0:
 ; CHECK-NEXT:    sltui $a0, $a0, 6
-; CHECK-NEXT:    xori $a0, $a0, 1
-; CHECK-NEXT:    masknez $a2, $a2, $a0
-; CHECK-NEXT:    maskeqz $a0, $a1, $a0
-; CHECK-NEXT:    or $a0, $a0, $a2
+; CHECK-NEXT:    masknez $a1, $a1, $a0
+; CHECK-NEXT:    maskeqz $a0, $a2, $a0
+; CHECK-NEXT:    or $a0, $a0, $a1
 ; CHECK-NEXT:    ret
   %c = icmp ugt i64 %x, 5
   %r = select i1 %c, i64 %a, i64 %b
@@ -75,10 +67,9 @@ define i64 @sel_uge(i64 %x, i64 %a, i64 %b) {
 ; CHECK-LABEL: sel_uge:
 ; CHECK:       # %bb.0:
 ; CHECK-NEXT:    sltui $a0, $a0, 5
-; CHECK-NEXT:    xori $a0, $a0, 1
-; CHECK-NEXT:    masknez $a2, $a2, $a0
-; CHECK-NEXT:    maskeqz $a0, $a1, $a0
-; CHECK-NEXT:    or $a0, $a0, $a2
+; CHECK-NEXT:    masknez $a1, $a1, $a0
+; CHECK-NEXT:    maskeqz $a0, $a2, $a0
+; CHECK-NEXT:    or $a0, $a0, $a1
 ; CHECK-NEXT:    ret
   %c = icmp uge i64 %x, 5
   %r = select i1 %c, i64 %a, i64 %b
@@ -132,8 +123,7 @@ define i64 @sel_gt_zero(i64 %x, i64 %a) {
 ; CHECK-LABEL: sel_gt_zero:
 ; CHECK:       # %bb.0:
 ; CHECK-NEXT:    slti $a0, $a0, 6
-; CHECK-NEXT:    xori $a0, $a0, 1
-; CHECK-NEXT:    maskeqz $a0, $a1, $a0
+; CHECK-NEXT:    masknez $a0, $a1, $a0
 ; CHECK-NEXT:    ret
   %c = icmp sgt i64 %x, 5
   %r = select i1 %c, i64 %a, i64 0
@@ -144,8 +134,7 @@ define i64 @sel_uge_zero(i64 %x, i64 %a) {
 ; CHECK-LABEL: sel_uge_zero:
 ; CHECK:       # %bb.0:
 ; CHECK-NEXT:    sltui $a0, $a0, 5
-; CHECK-NEXT:    xori $a0, $a0, 1
-; CHECK-NEXT:    maskeqz $a0, $a1, $a0
+; CHECK-NEXT:    masknez $a0, $a1, $a0
 ; CHECK-NEXT:    ret
   %c = icmp uge i64 %x, 5
   %r = select i1 %c, i64 %a, i64 0
@@ -158,11 +147,10 @@ define i64 @smax_const(i64 %x) {
 ; CHECK-LABEL: smax_const:
 ; CHECK:       # %bb.0:
 ; CHECK-NEXT:    slti $a1, $a0, 6
-; CHECK-NEXT:    xori $a1, $a1, 1
+; CHECK-NEXT:    masknez $a0, $a0, $a1
 ; CHECK-NEXT:    ori $a2, $zero, 5
-; CHECK-NEXT:    masknez $a2, $a2, $a1
-; CHECK-NEXT:    maskeqz $a0, $a0, $a1
-; CHECK-NEXT:    or $a0, $a0, $a2
+; CHECK-NEXT:    maskeqz $a1, $a2, $a1
+; CHECK-NEXT:    or $a0, $a1, $a0
 ; CHECK-NEXT:    ret
   %r = call i64 @llvm.smax.i64(i64 %x, i64 5)
   ret i64 %r
@@ -185,11 +173,10 @@ define i64 @umax_const(i64 %x) {
 ; CHECK-LABEL: umax_const:
 ; CHECK:       # %bb.0:
 ; CHECK-NEXT:    sltui $a1, $a0, 6
-; CHECK-NEXT:    xori $a1, $a1, 1
+; CHECK-NEXT:    masknez $a0, $a0, $a1
 ; CHECK-NEXT:    ori $a2, $zero, 5
-; CHECK-NEXT:    masknez $a2, $a2, $a1
-; CHECK-NEXT:    maskeqz $a0, $a0, $a1
-; CHECK-NEXT:    or $a0, $a0, $a2
+; CHECK-NEXT:    maskeqz $a1, $a2, $a1
+; CHECK-NEXT:    or $a0, $a1, $a0
 ; CHECK-NEXT:    ret
   %r = call i64 @llvm.umax.i64(i64 %x, i64 5)
   ret i64 %r
@@ -231,10 +218,9 @@ define i64 @sel_gt_neg2049(i64 %x, i64 %a, i64 %b) {
 ; CHECK-LABEL: sel_gt_neg2049:
 ; CHECK:       # %bb.0:
 ; CHECK-NEXT:    slti $a0, $a0, -2048
-; CHECK-NEXT:    xori $a0, $a0, 1
-; CHECK-NEXT:    masknez $a2, $a2, $a0
-; CHECK-NEXT:    maskeqz $a0, $a1, $a0
-; CHECK-NEXT:    or $a0, $a0, $a2
+; CHECK-NEXT:    masknez $a1, $a1, $a0
+; CHECK-NEXT:    maskeqz $a0, $a2, $a0
+; CHECK-NEXT:    or $a0, $a0, $a1
 ; CHECK-NEXT:    ret
   %c = icmp sgt i64 %x, -2049
   %r = select i1 %c, i64 %a, i64 %b
@@ -246,10 +232,9 @@ define i64 @sel_ge_2047(i64 %x, i64 %a, i64 %b) {
 ; CHECK-LABEL: sel_ge_2047:
 ; CHECK:       # %bb.0:
 ; CHECK-NEXT:    slti $a0, $a0, 2047
-; CHECK-NEXT:    xori $a0, $a0, 1
-; CHECK-NEXT:    masknez $a2, $a2, $a0
-; CHECK-NEXT:    maskeqz $a0, $a1, $a0
-; CHECK-NEXT:    or $a0, $a0, $a2
+; CHECK-NEXT:    masknez $a1, $a1, $a0
+; CHECK-NEXT:    maskeqz $a0, $a2, $a0
+; CHECK-NEXT:    or $a0, $a0, $a1
 ; CHECK-NEXT:    ret
   %c = icmp sge i64 %x, 2047
   %r = select i1 %c, i64 %a, i64 %b
