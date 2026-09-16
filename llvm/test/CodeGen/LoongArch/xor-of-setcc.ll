@@ -19,8 +19,8 @@ define i64 @ge_const_first(i64 %x) {
 define i64 @ge_const_second(i64 %x) {
 ; CHECK-LABEL: ge_const_second:
 ; CHECK:       # %bb.0:
-; CHECK-NEXT:    ori $a1, $zero, 4
-; CHECK-NEXT:    slt $a0, $a1, $a0
+; CHECK-NEXT:    slti $a0, $a0, 5
+; CHECK-NEXT:    xori $a0, $a0, 1
 ; CHECK-NEXT:    ret
   %c = icmp sge i64 %x, 5
   %r = zext i1 %c to i64

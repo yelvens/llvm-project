@@ -2,25 +2,20 @@
 ; RUN: llc --mtriple=loongarch32 < %s | FileCheck %s --check-prefix=LA32
 ; RUN: llc --mtriple=loongarch64 < %s | FileCheck %s --check-prefix=LA64
 
-; TODO: A follow-up patch will fold the immediate into the compare, selecting
-; to (xori (slti/sltui x, C), 1) without the temporary register. The CHECK
-; lines for setgt_imm, setge_imm, setgt_imm_neg2049, setgt_imm_neg2050,
-; setge_imm_raw, setugt_imm and setuge_imm will change accordingly.
-
 ; x > C selects to (xori (slti x, C + 1), 1) when C + 1 fits in a 12-bit
 ; signed immediate, avoiding materializing the constant in a register.
 define i32 @setgt_imm(i32 %x) {
 ; LA32-LABEL: setgt_imm:
 ; LA32:       # %bb.0:
-; LA32-NEXT:    ori $a1, $zero, 5
-; LA32-NEXT:    slt $a0, $a1, $a0
+; LA32-NEXT:    slti $a0, $a0, 6
+; LA32-NEXT:    xori $a0, $a0, 1
 ; LA32-NEXT:    ret
 ;
 ; LA64-LABEL: setgt_imm:
 ; LA64:       # %bb.0:
 ; LA64-NEXT:    addi.w $a0, $a0, 0
-; LA64-NEXT:    ori $a1, $zero, 5
-; LA64-NEXT:    slt $a0, $a1, $a0
+; LA64-NEXT:    slti $a0, $a0, 6
+; LA64-NEXT:    xori $a0, $a0, 1
 ; LA64-NEXT:    ret
   %c = icmp sgt i32 %x, 5
   %r = zext i1 %c to i32
@@ -38,15 +33,15 @@ define i64 @setge_imm(i64 %x) {
 ; LA32-NEXT:    move $a1, $zero
 ; LA32-NEXT:    ret
 ; LA32-NEXT:  .LBB1_2:
-; LA32-NEXT:    ori $a1, $zero, 4
-; LA32-NEXT:    sltu $a0, $a1, $a0
+; LA32-NEXT:    sltui $a0, $a0, 5
+; LA32-NEXT:    xori $a0, $a0, 1
 ; LA32-NEXT:    move $a1, $zero
 ; LA32-NEXT:    ret
 ;
 ; LA64-LABEL: setge_imm:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    ori $a1, $zero, 4
-; LA64-NEXT:    slt $a0, $a1, $a0
+; LA64-NEXT:    slti $a0, $a0, 5
+; LA64-NEXT:    xori $a0, $a0, 1
 ; LA64-NEXT:    ret
   %c = icmp sge i64 %x, 5
   %r = zext i1 %c to i64
@@ -110,21 +105,19 @@ define i64 @setgt_imm_neg2049(i64 %x) {
 ; LA32-NEXT:    addi.w $a2, $zero, -1
 ; LA32-NEXT:    beq $a1, $a2, .LBB4_2
 ; LA32-NEXT:  # %bb.1:
-; LA32-NEXT:    slt $a0, $a2, $a1
-; LA32-NEXT:    move $a1, $zero
-; LA32-NEXT:    ret
+; LA32-NEXT:    slti $a0, $a1, 0
+; LA32-NEXT:    b .LBB4_3
 ; LA32-NEXT:  .LBB4_2:
-; LA32-NEXT:    lu12i.w $a1, -1
-; LA32-NEXT:    ori $a1, $a1, 2047
-; LA32-NEXT:    sltu $a0, $a1, $a0
+; LA32-NEXT:    sltui $a0, $a0, -2048
+; LA32-NEXT:  .LBB4_3:
+; LA32-NEXT:    xori $a0, $a0, 1
 ; LA32-NEXT:    move $a1, $zero
 ; LA32-NEXT:    ret
 ;
 ; LA64-LABEL: setgt_imm_neg2049:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    lu12i.w $a1, -1
-; LA64-NEXT:    ori $a1, $a1, 2047
-; LA64-NEXT:    slt $a0, $a1, $a0
+; LA64-NEXT:    slti $a0, $a0, -2048
+; LA64-NEXT:    xori $a0, $a0, 1
 ; LA64-NEXT:    ret
   %c = icmp sgt i64 %x, -2049
   %r = zext i1 %c to i64
@@ -138,7 +131,8 @@ define i64 @setgt_imm_neg2050(i64 %x) {
 ; LA32-NEXT:    addi.w $a2, $zero, -1
 ; LA32-NEXT:    beq $a1, $a2, .LBB5_2
 ; LA32-NEXT:  # %bb.1:
-; LA32-NEXT:    slt $a0, $a2, $a1
+; LA32-NEXT:    slti $a0, $a1, 0
+; LA32-NEXT:    xori $a0, $a0, 1
 ; LA32-NEXT:    move $a1, $zero
 ; LA32-NEXT:    ret
 ; LA32-NEXT:  .LBB5_2:
@@ -169,15 +163,15 @@ define i64 @setge_imm_raw(i64 %x) {
 ; LA32-NEXT:    move $a1, $zero
 ; LA32-NEXT:    ret
 ; LA32-NEXT:  .LBB6_2:
-; LA32-NEXT:    ori $a1, $zero, 6
-; LA32-NEXT:    sltu $a0, $a1, $a0
+; LA32-NEXT:    sltui $a0, $a0, 7
+; LA32-NEXT:    xori $a0, $a0, 1
 ; LA32-NEXT:    move $a1, $zero
 ; LA32-NEXT:    ret
 ;
 ; LA64-LABEL: setge_imm_raw:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    ori $a1, $zero, 6
-; LA64-NEXT:    slt $a0, $a1, $a0
+; LA64-NEXT:    slti $a0, $a0, 7
+; LA64-NEXT:    xori $a0, $a0, 1
 ; LA64-NEXT:    ret
   %c = icmp sge i64 %x, 7
   %r = zext i1 %c to i64
@@ -190,17 +184,17 @@ define i64 @setge_imm_raw(i64 %x) {
 define i64 @setugt_imm(i64 %x) {
 ; LA32-LABEL: setugt_imm:
 ; LA32:       # %bb.0:
-; LA32-NEXT:    ori $a2, $zero, 5
-; LA32-NEXT:    sltu $a0, $a2, $a0
 ; LA32-NEXT:    sltu $a1, $zero, $a1
+; LA32-NEXT:    sltui $a0, $a0, 6
+; LA32-NEXT:    xori $a0, $a0, 1
 ; LA32-NEXT:    or $a0, $a0, $a1
 ; LA32-NEXT:    move $a1, $zero
 ; LA32-NEXT:    ret
 ;
 ; LA64-LABEL: setugt_imm:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    ori $a1, $zero, 5
-; LA64-NEXT:    sltu $a0, $a1, $a0
+; LA64-NEXT:    sltui $a0, $a0, 6
+; LA64-NEXT:    xori $a0, $a0, 1
 ; LA64-NEXT:    ret
   %c = icmp ugt i64 %x, 5
   %r = zext i1 %c to i64
@@ -210,17 +204,17 @@ define i64 @setugt_imm(i64 %x) {
 define i64 @setuge_imm(i64 %x) {
 ; LA32-LABEL: setuge_imm:
 ; LA32:       # %bb.0:
-; LA32-NEXT:    ori $a2, $zero, 4
-; LA32-NEXT:    sltu $a0, $a2, $a0
 ; LA32-NEXT:    sltu $a1, $zero, $a1
+; LA32-NEXT:    sltui $a0, $a0, 5
+; LA32-NEXT:    xori $a0, $a0, 1
 ; LA32-NEXT:    or $a0, $a0, $a1
 ; LA32-NEXT:    move $a1, $zero
 ; LA32-NEXT:    ret
 ;
 ; LA64-LABEL: setuge_imm:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    ori $a1, $zero, 4
-; LA64-NEXT:    sltu $a0, $a1, $a0
+; LA64-NEXT:    sltui $a0, $a0, 5
+; LA64-NEXT:    xori $a0, $a0, 1
 ; LA64-NEXT:    ret
   %c = icmp uge i64 %x, 5
   %r = zext i1 %c to i64

@@ -585,9 +585,30 @@ def tprel_add_symbol : Operand<GRLenVT> {
 def simm12_plus1 : ImmLeaf<GRLenVT,
   [{return (isInt<12>(Imm) && Imm != -2048) || Imm == 2048;}]>;
 
+// A 12-bit signed immediate minus one where the imm range will be [-2049, 2046]
+// and the immediate itself is non-zero. Used for setgt with an immediate, which
+// is emitted as (xori (slti x, imm + 1), 1); imm + 1 must fit in a 12-bit
+// signed immediate, and imm == 0 is excluded so that (setgt x, 0) keeps using
+// the single slt with $zero.
+def simm12_minus1 : ImmLeaf<GRLenVT,
+  [{return Imm != 0 && isInt<12>(Imm + 1);}]>;
+
+// Same as simm12_minus1 but for the unsigned comparisons, which additionally
+// exclude imm == -1: (xori (sltui x, 0), 1) would be true, but x >u -1 and
+// x <=u -1 are false/true respectively, so incrementing would change the
+// result. (setugt x, 0) is also excluded to keep the single sltu with $zero.
+def simm12_uminus1 : ImmLeaf<GRLenVT,
+  [{return Imm != 0 && Imm != -1 && isInt<12>(Imm + 1);}]>;
+
 // Return the negation of an immediate value.
 def NegImm : SDNodeXForm<imm, [{
   return CurDAG->getSignedTargetConstant(-N->getSExtValue(), SDLoc(N),
+                                         N->getValueType(0));
+}]>;
+
+// Return an immediate plus one.
+def AddImm : SDNodeXForm<imm, [{
+  return CurDAG->getSignedTargetConstant(N->getSExtValue() + 1, SDLoc(N),
                                          N->getValueType(0));
 }]>;
 
@@ -1699,7 +1720,20 @@ def : Pat<(setne GPR:$rj, simm12_plus1:$imm12),
 def : Pat<(setugt GPR:$rj, GPR:$rk), (SLTU GPR:$rk, GPR:$rj)>;
 def : Pat<(setuge GPR:$rj, GPR:$rk), (XORI (SLTU GPR:$rj, GPR:$rk), 1)>;
 def : Pat<(setule GPR:$rj, GPR:$rk), (XORI (SLTU GPR:$rk, GPR:$rj), 1)>;
+// Unsigned setcc with an immediate: x >u C == (xori (sltui x, C + 1), 1) and
+// x >=u C == (xori (sltui x, C), 1).
+def : Pat<(setugt GPR:$rj, simm12_uminus1:$imm),
+          (XORI (SLTUI GPR:$rj, (AddImm simm12_uminus1:$imm)), 1)>;
+def : Pat<(setuge GPR:$rj, simm12:$imm),
+          (XORI (SLTUI GPR:$rj, simm12:$imm), 1)>;
 def : Pat<(setgt GPR:$rj, GPR:$rk), (SLT GPR:$rk, GPR:$rj)>;
+// setgt/setge with an immediate: x > C == (xori (slti x, C + 1), 1) and
+// x >= C == (xori (slti x, C), 1). Emitting the compare with the immediate
+// avoids materializing the constant in a register.
+def : Pat<(setgt GPR:$rj, simm12_minus1:$imm),
+          (XORI (SLTI GPR:$rj, (AddImm simm12_minus1:$imm)), 1)>;
+def : Pat<(setge GPR:$rj, simm12:$imm),
+          (XORI (SLTI GPR:$rj, simm12:$imm), 1)>;
 def : Pat<(setge GPR:$rj, GPR:$rk), (XORI (SLT GPR:$rj, GPR:$rk), 1)>;
 def : Pat<(setle GPR:$rj, GPR:$rk), (XORI (SLT GPR:$rk, GPR:$rj), 1)>;
 

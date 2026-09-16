@@ -675,16 +675,17 @@ entry:
 define i64 @sub_imm_subtrahend_noopt(i64 %a, i32 signext %c, i32 signext %d) nounwind {
 ; LA32-LABEL: sub_imm_subtrahend_noopt:
 ; LA32:       # %bb.0: # %entry
-; LA32-NEXT:    ori $a4, $zero, 5
-; LA32-NEXT:    sltu $a5, $a4, $a0
-; LA32-NEXT:    sub.w $a6, $zero, $a1
-; LA32-NEXT:    sub.w $a5, $a6, $a5
-; LA32-NEXT:    sub.w $a4, $a4, $a0
+; LA32-NEXT:    sltui $a4, $a0, 6
+; LA32-NEXT:    xori $a4, $a4, 1
+; LA32-NEXT:    add.w $a4, $a1, $a4
+; LA32-NEXT:    sub.w $a4, $zero, $a4
+; LA32-NEXT:    ori $a5, $zero, 5
+; LA32-NEXT:    sub.w $a5, $a5, $a0
 ; LA32-NEXT:    slt $a2, $a2, $a3
-; LA32-NEXT:    masknez $a3, $a4, $a2
+; LA32-NEXT:    masknez $a3, $a5, $a2
 ; LA32-NEXT:    maskeqz $a0, $a0, $a2
 ; LA32-NEXT:    or $a0, $a0, $a3
-; LA32-NEXT:    masknez $a3, $a5, $a2
+; LA32-NEXT:    masknez $a3, $a4, $a2
 ; LA32-NEXT:    maskeqz $a1, $a1, $a2
 ; LA32-NEXT:    or $a1, $a1, $a3
 ; LA32-NEXT:    ret

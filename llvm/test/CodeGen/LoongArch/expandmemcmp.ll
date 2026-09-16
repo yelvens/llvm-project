@@ -1098,8 +1098,8 @@ define i1 @bcmp_ge_zero(ptr %s1, ptr %s2) nounwind {
 ; LA32-NUAL-NEXT:    st.w $ra, $sp, 12 # 4-byte Folded Spill
 ; LA32-NUAL-NEXT:    ori $a2, $zero, 4
 ; LA32-NUAL-NEXT:    bl bcmp
-; LA32-NUAL-NEXT:    addi.w $a1, $zero, -1
-; LA32-NUAL-NEXT:    slt $a0, $a1, $a0
+; LA32-NUAL-NEXT:    slti $a0, $a0, 0
+; LA32-NUAL-NEXT:    xori $a0, $a0, 1
 ; LA32-NUAL-NEXT:    ld.w $ra, $sp, 12 # 4-byte Folded Reload
 ; LA32-NUAL-NEXT:    addi.w $sp, $sp, 16
 ; LA32-NUAL-NEXT:    ret
@@ -1111,8 +1111,8 @@ define i1 @bcmp_ge_zero(ptr %s1, ptr %s2) nounwind {
 ; LA64-NUAL-NEXT:    ori $a2, $zero, 4
 ; LA64-NUAL-NEXT:    pcaddu18i $ra, %call36(bcmp)
 ; LA64-NUAL-NEXT:    jirl $ra, $ra, 0
-; LA64-NUAL-NEXT:    addi.w $a1, $zero, -1
-; LA64-NUAL-NEXT:    slt $a0, $a1, $a0
+; LA64-NUAL-NEXT:    slti $a0, $a0, 0
+; LA64-NUAL-NEXT:    xori $a0, $a0, 1
 ; LA64-NUAL-NEXT:    ld.d $ra, $sp, 8 # 8-byte Folded Reload
 ; LA64-NUAL-NEXT:    addi.d $sp, $sp, 16
 ; LA64-NUAL-NEXT:    ret
@@ -3081,8 +3081,8 @@ define i1 @memcmp_ge_zero(ptr %s1, ptr %s2) nounwind {
 ; LA32-NUAL-NEXT:    st.w $ra, $sp, 12 # 4-byte Folded Spill
 ; LA32-NUAL-NEXT:    ori $a2, $zero, 4
 ; LA32-NUAL-NEXT:    bl memcmp
-; LA32-NUAL-NEXT:    addi.w $a1, $zero, -1
-; LA32-NUAL-NEXT:    slt $a0, $a1, $a0
+; LA32-NUAL-NEXT:    slti $a0, $a0, 0
+; LA32-NUAL-NEXT:    xori $a0, $a0, 1
 ; LA32-NUAL-NEXT:    ld.w $ra, $sp, 12 # 4-byte Folded Reload
 ; LA32-NUAL-NEXT:    addi.w $sp, $sp, 16
 ; LA32-NUAL-NEXT:    ret
@@ -3094,8 +3094,8 @@ define i1 @memcmp_ge_zero(ptr %s1, ptr %s2) nounwind {
 ; LA64-NUAL-NEXT:    ori $a2, $zero, 4
 ; LA64-NUAL-NEXT:    pcaddu18i $ra, %call36(memcmp)
 ; LA64-NUAL-NEXT:    jirl $ra, $ra, 0
-; LA64-NUAL-NEXT:    addi.w $a1, $zero, -1
-; LA64-NUAL-NEXT:    slt $a0, $a1, $a0
+; LA64-NUAL-NEXT:    slti $a0, $a0, 0
+; LA64-NUAL-NEXT:    xori $a0, $a0, 1
 ; LA64-NUAL-NEXT:    ld.d $ra, $sp, 8 # 8-byte Folded Reload
 ; LA64-NUAL-NEXT:    addi.d $sp, $sp, 16
 ; LA64-NUAL-NEXT:    ret
