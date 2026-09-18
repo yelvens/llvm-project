@@ -17,9 +17,8 @@ define i32 @select_eq(i32 signext %a, i32 signext %b, i32 %x, i32 %y) {
 ; LA64-LABEL: select_eq:
 ; LA64:       # %bb.0:
 ; LA64-NEXT:    xor $a0, $a0, $a1
-; LA64-NEXT:    sltui $a0, $a0, 1
-; LA64-NEXT:    masknez $a1, $a3, $a0
-; LA64-NEXT:    maskeqz $a0, $a2, $a0
+; LA64-NEXT:    masknez $a1, $a2, $a0
+; LA64-NEXT:    maskeqz $a0, $a3, $a0
 ; LA64-NEXT:    or $a0, $a0, $a1
 ; LA64-NEXT:    ret
   %cond = icmp eq i32 %a, %b
@@ -40,7 +39,6 @@ define i32 @select_ne(i32 signext %a, i32 signext %b, i32 %x, i32 %y) {
 ; LA64-LABEL: select_ne:
 ; LA64:       # %bb.0:
 ; LA64-NEXT:    xor $a0, $a0, $a1
-; LA64-NEXT:    sltu $a0, $zero, $a0
 ; LA64-NEXT:    masknez $a1, $a3, $a0
 ; LA64-NEXT:    maskeqz $a0, $a2, $a0
 ; LA64-NEXT:    or $a0, $a0, $a1

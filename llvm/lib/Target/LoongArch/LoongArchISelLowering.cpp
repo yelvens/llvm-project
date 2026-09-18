@@ -7407,11 +7407,32 @@ static SDValue performSETCCSelectCombine(SDNode *N, SelectionDAG &DAG,
     return SDValue();
 
   SDValue LHS = CondV.getOperand(0);
-  auto *RHSC = dyn_cast<ConstantSDNode>(CondV.getOperand(1));
-  if (!RHSC || LHS.getValueType() != Subtarget.getGRLenVT())
+  if (LHS.getValueType() != Subtarget.getGRLenVT())
     return SDValue();
 
   ISD::CondCode CC = cast<CondCodeSDNode>(CondV.getOperand(2))->get();
+
+  // (select (seteq x, y), a, b) -> (select (xor x, y), b, a) and
+  // (select (setne x, y), a, b) -> (select (xor x, y), a, b) for register
+  // compares: the masks test the xor result for non-zero, so the compare
+  // selects with a single xor instead of xor + sltui. This only helps when
+  // the select is lowered to the masknez/maskeqz pattern (LA64 with 32S);
+  // on the branch-based path the branch compares the registers directly.
+  if (!isa<ConstantSDNode>(CondV.getOperand(1))) {
+    if (Subtarget.is64Bit() && Subtarget.has32S() &&
+        (CC == ISD::SETEQ || CC == ISD::SETNE)) {
+      SDValue Xor = DAG.getNode(ISD::XOR, DL, LHS.getValueType(), LHS,
+                                CondV.getOperand(1));
+      SDValue T = TrueV;
+      SDValue F = FalseV;
+      if (CC == ISD::SETEQ)
+        std::swap(T, F);
+      return DAG.getSelect(DL, VT, Xor, T, F);
+    }
+    return SDValue();
+  }
+
+  auto *RHSC = cast<ConstantSDNode>(CondV.getOperand(1));
   const APInt &C = RHSC->getAPIntValue();
   APInt CPlus1 = C + 1;
 
@@ -7478,7 +7499,10 @@ static SDValue performSETCCSelectCombine(SDNode *N, SelectionDAG &DAG,
     if (LHS.getOpcode() == ISD::AND && LHS.hasOneUse() &&
         isa<ConstantSDNode>(LHS.getOperand(1))) {
       uint64_t Mask = LHS.getConstantOperandVal(1);
-      if (isPowerOf2_64(Mask) || isMask_64(Mask))
+      bool IsSingleBitBig = isPowerOf2_64(Mask) && !isInt<12>(Mask);
+      bool IsMaskTest = isPowerOf2_64(Mask) || isMask_64(Mask);
+      bool BranchPath = !Subtarget.is64Bit() || !Subtarget.has32S();
+      if (IsSingleBitBig || (BranchPath && IsMaskTest))
         return SDValue();
     }
     {
