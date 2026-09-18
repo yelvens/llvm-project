@@ -524,6 +524,7 @@ LoongArchTargetLowering::LoongArchTargetLowering(const TargetMachine &TM,
   setTargetDAGCombine(ISD::OR);
   setTargetDAGCombine(ISD::XOR);
   setTargetDAGCombine(ISD::SRL);
+  setTargetDAGCombine(ISD::SRA);
   setTargetDAGCombine(ISD::SETCC);
   setTargetDAGCombine(ISD::SUB);
   setTargetDAGCombine(ISD::SIGN_EXTEND_INREG);
@@ -7298,6 +7299,101 @@ static SDValue performSRLCombine(SDNode *N, SelectionDAG &DAG,
   return SDValue();
 }
 
+// Recover sign extensions that have been canonicalized by InstCombine into a
+// shift pair. InstCombine rewrites `sext (add (trunc X to i32), C)` and
+// `sext (sub C, (trunc X to i32))` as
+//   (sra (shl X, 32), 32) +/- C<<32
+// respectively, and a plain `sext_inreg (shl X, C1), i32` is turned into
+//   (sra (shl X, 32), 32 - C1).
+// All of these expand into a shift pair plus constant materialization on
+// LoongArch, while the equivalent `sext.w` form is a single `addi.w`. Recover
+// the original form so instruction selection can use the word operations.
+//
+// This mirrors RISC-V's performSRACombine.
+static SDValue performSRACombine(SDNode *N, SelectionDAG &DAG,
+                                 const LoongArchSubtarget &Subtarget) {
+  assert(N->getOpcode() == ISD::SRA && "Unexpected opcode");
+  EVT VT = N->getValueType(0);
+  if (VT != Subtarget.getGRLenVT())
+    return SDValue();
+
+  if (!isa<ConstantSDNode>(N->getOperand(1)))
+    return SDValue();
+  uint64_t ShAmt = N->getConstantOperandVal(1);
+
+  SDValue N0 = N->getOperand(0);
+
+  if (ShAmt > 32 || VT != MVT::i64)
+    return SDValue();
+
+  // Combine (sra (shl X, 32), 32 - C) -> (shl (sext_inreg X, i32), C).
+  //
+  // Also try these folds where an add or sub is in the middle:
+  // (sra (add (shl X, 32), C1), 32) -> sext_inreg (add X, C1 >> 32), i32
+  // (sra (sub C1, (shl X, 32)), 32) -> sext_inreg (sub (C1 >> 32), X), i32
+  SDValue Shl;
+  ConstantSDNode *AddC = nullptr;
+
+  // We might have an ADD or SUB between the SRA and SHL.
+  bool IsAdd = N0.getOpcode() == ISD::ADD;
+  if (IsAdd || N0.getOpcode() == ISD::SUB) {
+    // Other operand needs to be a constant we can modify.
+    AddC = dyn_cast<ConstantSDNode>(N0.getOperand(IsAdd ? 1 : 0));
+    if (!AddC)
+      return SDValue();
+
+    // AddC needs to have at least 32 trailing zeros.
+    if (llvm::countr_zero(AddC->getZExtValue()) < 32)
+      return SDValue();
+
+    // All users should be a shift by constant less than or equal to 32. This
+    // ensures we'll do this optimization for each of them to produce an
+    // add/sub+sext_inreg they can all share.
+    for (SDNode *U : N0->users()) {
+      if (U->getOpcode() != ISD::SRA ||
+          !isa<ConstantSDNode>(U->getOperand(1)) ||
+          U->getConstantOperandVal(1) > 32)
+        return SDValue();
+    }
+
+    Shl = N0.getOperand(IsAdd ? 0 : 1);
+  } else {
+    // Not an ADD or SUB.
+    Shl = N0;
+  }
+
+  // Look for a shift left by 32.
+  if (Shl.getOpcode() != ISD::SHL || !isa<ConstantSDNode>(Shl.getOperand(1)) ||
+      Shl.getConstantOperandVal(1) != 32)
+    return SDValue();
+
+  // If we didn't look through an add/sub, the shl should have one use.
+  if (!AddC && !Shl.hasOneUse())
+    return SDValue();
+
+  SDLoc DL(N);
+  SDValue In = Shl.getOperand(0);
+
+  // If we looked through an ADD or SUB, we need to rebuild it with the shifted
+  // constant.
+  if (AddC) {
+    SDValue ShiftedAddC =
+        DAG.getConstant(AddC->getZExtValue() >> 32, DL, MVT::i64);
+    if (IsAdd)
+      In = DAG.getNode(ISD::ADD, DL, MVT::i64, In, ShiftedAddC);
+    else
+      In = DAG.getNode(ISD::SUB, DL, MVT::i64, ShiftedAddC, In);
+  }
+
+  SDValue SExt = DAG.getNode(ISD::SIGN_EXTEND_INREG, DL, MVT::i64, In,
+                             DAG.getValueType(MVT::i32));
+  if (ShAmt == 32)
+    return SExt;
+
+  return DAG.getNode(ISD::SHL, DL, MVT::i64, SExt,
+                     DAG.getConstant(32 - ShAmt, DL, MVT::i64));
+}
+
 // Try to turn a sub boolean RHS and constant LHS into an addi. LoongArch's
 // SUB has no immediate form, so (sub C, X) normally requires either
 // materializing C or using sub with R0 plus an addi; rewriting it as
@@ -10291,6 +10387,8 @@ SDValue LoongArchTargetLowering::PerformDAGCombine(SDNode *N,
     return performSELECTCombine(N, DAG, DCI, Subtarget);
   case ISD::SHL:
     return performSHLCombine(N, DAG, DCI, Subtarget);
+  case ISD::SRA:
+    return performSRACombine(N, DAG, Subtarget);
   case ISD::SRL:
     return performSRLCombine(N, DAG, DCI, Subtarget);
   case ISD::SUB:

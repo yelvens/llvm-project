@@ -4,17 +4,12 @@
 ; Test that we recover sign extensions from the shift pairs InstCombine
 ; produces, so they select to the word operations (addi.w/slli.w/...).
 
-; TODO: A follow-up patch will recover the sign extension from the shift
-; pair, so that sext(add(trunc X, C)) selects as addi.w and
-; sext_inreg(shl X, C1) exposes sll.w. The CHECK lines below are expected
-; to change.
-
 ; (shl X, 32) >>s 30 -> (sext.w X) << 2.
 define i64 @shl32_sra30(i64 %a) {
 ; CHECK-LABEL: shl32_sra30:
 ; CHECK:       # %bb.0:
-; CHECK-NEXT:    slli.d $a0, $a0, 32
-; CHECK-NEXT:    srai.d $a0, $a0, 30
+; CHECK-NEXT:    addi.w $a0, $a0, 0
+; CHECK-NEXT:    slli.d $a0, $a0, 2
 ; CHECK-NEXT:    ret
   %1 = shl i64 %a, 32
   %2 = ashr i64 %1, 30
@@ -26,8 +21,7 @@ define i64 @shl32_sra30(i64 %a) {
 define i64 @zext_shl32_sra29(i32 signext %a) {
 ; CHECK-LABEL: zext_shl32_sra29:
 ; CHECK:       # %bb.0:
-; CHECK-NEXT:    slli.d $a0, $a0, 32
-; CHECK-NEXT:    srai.d $a0, $a0, 29
+; CHECK-NEXT:    slli.d $a0, $a0, 3
 ; CHECK-NEXT:    ret
   %1 = zext i32 %a to i64
   %2 = shl i64 %1, 32
@@ -39,8 +33,7 @@ define i64 @load_zext_shl32_sra28(ptr %a) {
 ; CHECK-LABEL: load_zext_shl32_sra28:
 ; CHECK:       # %bb.0:
 ; CHECK-NEXT:    ld.w $a0, $a0, 0
-; CHECK-NEXT:    slli.d $a0, $a0, 32
-; CHECK-NEXT:    srai.d $a0, $a0, 28
+; CHECK-NEXT:    slli.d $a0, $a0, 4
 ; CHECK-NEXT:    ret
   %1 = load i32, ptr %a
   %2 = zext i32 %1 to i64
@@ -54,9 +47,8 @@ define i64 @load_zext_shl32_sra28(ptr %a) {
 define i64 @add32_zext_shl32_sra2(i32 signext %a, i32 signext %b) {
 ; CHECK-LABEL: add32_zext_shl32_sra2:
 ; CHECK:       # %bb.0:
-; CHECK-NEXT:    add.d $a0, $a0, $a1
-; CHECK-NEXT:    slli.d $a0, $a0, 32
-; CHECK-NEXT:    srai.d $a0, $a0, 2
+; CHECK-NEXT:    add.w $a0, $a0, $a1
+; CHECK-NEXT:    slli.d $a0, $a0, 30
 ; CHECK-NEXT:    ret
   %1 = add i32 %a, %b
   %2 = zext i32 %1 to i64
@@ -69,8 +61,7 @@ define i64 @xor32_zext_shl32_sra1(i32 signext %a, i32 signext %b) {
 ; CHECK-LABEL: xor32_zext_shl32_sra1:
 ; CHECK:       # %bb.0:
 ; CHECK-NEXT:    xor $a0, $a0, $a1
-; CHECK-NEXT:    slli.d $a0, $a0, 32
-; CHECK-NEXT:    srai.d $a0, $a0, 1
+; CHECK-NEXT:    slli.d $a0, $a0, 31
 ; CHECK-NEXT:    ret
   %1 = xor i32 %a, %b
   %2 = zext i32 %1 to i64
@@ -83,8 +74,7 @@ define i64 @shl32_zext_shl32_sra16(i32 signext %a, i32 signext %b) {
 ; CHECK-LABEL: shl32_zext_shl32_sra16:
 ; CHECK:       # %bb.0:
 ; CHECK-NEXT:    sll.w $a0, $a0, $a1
-; CHECK-NEXT:    slli.d $a0, $a0, 32
-; CHECK-NEXT:    srai.d $a0, $a0, 16
+; CHECK-NEXT:    slli.d $a0, $a0, 16
 ; CHECK-NEXT:    ret
   %1 = shl i32 %a, %b
   %2 = zext i32 %1 to i64
@@ -98,11 +88,7 @@ define i64 @shl32_zext_shl32_sra16(i32 signext %a, i32 signext %b) {
 define i64 @ashr_add_shl(i64 %x) {
 ; CHECK-LABEL: ashr_add_shl:
 ; CHECK:       # %bb.0:
-; CHECK-NEXT:    slli.d $a0, $a0, 32
-; CHECK-NEXT:    ori $a1, $zero, 0
-; CHECK-NEXT:    lu32i.d $a1, 1
-; CHECK-NEXT:    add.d $a0, $a0, $a1
-; CHECK-NEXT:    srai.d $a0, $a0, 32
+; CHECK-NEXT:    addi.w $a0, $a0, 1
 ; CHECK-NEXT:    ret
   %3 = shl i64 %x, 32
   %4 = add i64 %3, 4294967296
@@ -115,11 +101,8 @@ define i64 @ashr_add_shl(i64 %x) {
 define i64 @ashr_sub_shl(i64 %x) {
 ; CHECK-LABEL: ashr_sub_shl:
 ; CHECK:       # %bb.0:
-; CHECK-NEXT:    slli.d $a0, $a0, 32
-; CHECK-NEXT:    ori $a1, $zero, 0
-; CHECK-NEXT:    lu32i.d $a1, 1
-; CHECK-NEXT:    sub.d $a0, $a1, $a0
-; CHECK-NEXT:    srai.d $a0, $a0, 32
+; CHECK-NEXT:    ori $a1, $zero, 1
+; CHECK-NEXT:    sub.w $a0, $a1, $a0
 ; CHECK-NEXT:    ret
   %3 = mul i64 %x, -4294967296
   %4 = add i64 %3, 4294967296
@@ -132,16 +115,9 @@ define i64 @ashr_sub_shl(i64 %x) {
 define i64 @ashr_add_shl_shared(i64 %x) {
 ; CHECK-LABEL: ashr_add_shl_shared:
 ; CHECK:       # %bb.0:
-; CHECK-NEXT:    slli.d $a0, $a0, 32
-; CHECK-NEXT:    ori $a1, $zero, 0
-; CHECK-NEXT:    ori $a2, $zero, 0
-; CHECK-NEXT:    lu32i.d $a2, 1
-; CHECK-NEXT:    add.d $a2, $a0, $a2
-; CHECK-NEXT:    srai.d $a2, $a2, 32
-; CHECK-NEXT:    lu32i.d $a1, 2
-; CHECK-NEXT:    add.d $a0, $a0, $a1
-; CHECK-NEXT:    srai.d $a0, $a0, 32
-; CHECK-NEXT:    add.d $a0, $a2, $a0
+; CHECK-NEXT:    addi.w $a1, $a0, 1
+; CHECK-NEXT:    addi.w $a0, $a0, 2
+; CHECK-NEXT:    add.d $a0, $a1, $a0
 ; CHECK-NEXT:    ret
   %s = shl i64 %x, 32
   %a = add i64 %s, 4294967296
