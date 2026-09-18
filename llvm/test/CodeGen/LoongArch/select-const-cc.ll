@@ -284,6 +284,38 @@ define i64 @sel_gt_multi(i64 %x, i64 %a, i64 %b) {
   ret i64 %v
 }
 
+; TODO: A follow-up patch will use the xor result directly as the select
+; mask, dropping the sltui/sltu and swapping the masknez/maskeqz operands.
+; The CHECK lines for sel_eq_reg and sel_ne_reg are expected to change.
+
+define i64 @sel_eq_reg(i64 %x, i64 %y) {
+; CHECK-LABEL: sel_eq_reg:
+; CHECK:       # %bb.0:
+; CHECK-NEXT:    xor $a2, $a0, $a1
+; CHECK-NEXT:    sltui $a2, $a2, 1
+; CHECK-NEXT:    masknez $a1, $a1, $a2
+; CHECK-NEXT:    maskeqz $a0, $a0, $a2
+; CHECK-NEXT:    or $a0, $a0, $a1
+; CHECK-NEXT:    ret
+  %c = icmp eq i64 %x, %y
+  %r = select i1 %c, i64 %x, i64 %y
+  ret i64 %r
+}
+
+define i64 @sel_ne_reg(i64 %x, i64 %y, i64 %a, i64 %b) {
+; CHECK-LABEL: sel_ne_reg:
+; CHECK:       # %bb.0:
+; CHECK-NEXT:    xor $a0, $a0, $a1
+; CHECK-NEXT:    sltu $a0, $zero, $a0
+; CHECK-NEXT:    masknez $a1, $a3, $a0
+; CHECK-NEXT:    maskeqz $a0, $a2, $a0
+; CHECK-NEXT:    or $a0, $a0, $a1
+; CHECK-NEXT:    ret
+  %c = icmp ne i64 %x, %y
+  %r = select i1 %c, i64 %a, i64 %b
+  ret i64 %r
+}
+
 declare i64 @llvm.smax.i64(i64, i64)
 declare i64 @llvm.smin.i64(i64, i64)
 declare i64 @llvm.umax.i64(i64, i64)
