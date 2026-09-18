@@ -27,14 +27,14 @@ define i32 @setgt_imm(i32 %x) {
 define i64 @setge_imm(i64 %x) {
 ; LA32-LABEL: setge_imm:
 ; LA32:       # %bb.0:
-; LA32-NEXT:    beq $a1, $zero, .LBB1_2
+; LA32-NEXT:    bne $a1, $zero, .LBB1_2
 ; LA32-NEXT:  # %bb.1:
-; LA32-NEXT:    slt $a0, $zero, $a1
+; LA32-NEXT:    sltui $a0, $a0, 5
+; LA32-NEXT:    xori $a0, $a0, 1
 ; LA32-NEXT:    move $a1, $zero
 ; LA32-NEXT:    ret
 ; LA32-NEXT:  .LBB1_2:
-; LA32-NEXT:    sltui $a0, $a0, 5
-; LA32-NEXT:    xori $a0, $a0, 1
+; LA32-NEXT:    slt $a0, $zero, $a1
 ; LA32-NEXT:    move $a1, $zero
 ; LA32-NEXT:    ret
 ;
@@ -52,13 +52,13 @@ define i64 @setge_imm(i64 %x) {
 define i64 @setgt_zero(i64 %x) {
 ; LA32-LABEL: setgt_zero:
 ; LA32:       # %bb.0:
-; LA32-NEXT:    beq $a1, $zero, .LBB2_2
+; LA32-NEXT:    bne $a1, $zero, .LBB2_2
 ; LA32-NEXT:  # %bb.1:
-; LA32-NEXT:    slt $a0, $zero, $a1
+; LA32-NEXT:    sltu $a0, $zero, $a0
 ; LA32-NEXT:    move $a1, $zero
 ; LA32-NEXT:    ret
 ; LA32-NEXT:  .LBB2_2:
-; LA32-NEXT:    sltu $a0, $zero, $a0
+; LA32-NEXT:    slt $a0, $zero, $a1
 ; LA32-NEXT:    move $a1, $zero
 ; LA32-NEXT:    ret
 ;
@@ -76,14 +76,14 @@ define i64 @setgt_zero(i64 %x) {
 define i64 @setgt_imm_2047(i64 %x) {
 ; LA32-LABEL: setgt_imm_2047:
 ; LA32:       # %bb.0:
-; LA32-NEXT:    beq $a1, $zero, .LBB3_2
+; LA32-NEXT:    bne $a1, $zero, .LBB3_2
 ; LA32-NEXT:  # %bb.1:
-; LA32-NEXT:    slt $a0, $zero, $a1
+; LA32-NEXT:    ori $a1, $zero, 2047
+; LA32-NEXT:    sltu $a0, $a1, $a0
 ; LA32-NEXT:    move $a1, $zero
 ; LA32-NEXT:    ret
 ; LA32-NEXT:  .LBB3_2:
-; LA32-NEXT:    ori $a1, $zero, 2047
-; LA32-NEXT:    sltu $a0, $a1, $a0
+; LA32-NEXT:    slt $a0, $zero, $a1
 ; LA32-NEXT:    move $a1, $zero
 ; LA32-NEXT:    ret
 ;
@@ -102,13 +102,13 @@ define i64 @setgt_imm_2047(i64 %x) {
 define i64 @setgt_imm_neg2049(i64 %x) {
 ; LA32-LABEL: setgt_imm_neg2049:
 ; LA32:       # %bb.0:
-; LA32-NEXT:    addi.w $a2, $zero, -1
-; LA32-NEXT:    beq $a1, $a2, .LBB4_2
+; LA32-NEXT:    addi.w $a2, $a1, 1
+; LA32-NEXT:    bne $a2, $zero, .LBB4_2
 ; LA32-NEXT:  # %bb.1:
-; LA32-NEXT:    slti $a0, $a1, 0
+; LA32-NEXT:    sltui $a0, $a0, -2048
 ; LA32-NEXT:    b .LBB4_3
 ; LA32-NEXT:  .LBB4_2:
-; LA32-NEXT:    sltui $a0, $a0, -2048
+; LA32-NEXT:    slti $a0, $a1, 0
 ; LA32-NEXT:  .LBB4_3:
 ; LA32-NEXT:    xori $a0, $a0, 1
 ; LA32-NEXT:    move $a1, $zero
@@ -128,17 +128,17 @@ define i64 @setgt_imm_neg2049(i64 %x) {
 define i64 @setgt_imm_neg2050(i64 %x) {
 ; LA32-LABEL: setgt_imm_neg2050:
 ; LA32:       # %bb.0:
-; LA32-NEXT:    addi.w $a2, $zero, -1
-; LA32-NEXT:    beq $a1, $a2, .LBB5_2
+; LA32-NEXT:    addi.w $a2, $a1, 1
+; LA32-NEXT:    bne $a2, $zero, .LBB5_2
 ; LA32-NEXT:  # %bb.1:
-; LA32-NEXT:    slti $a0, $a1, 0
-; LA32-NEXT:    xori $a0, $a0, 1
-; LA32-NEXT:    move $a1, $zero
-; LA32-NEXT:    ret
-; LA32-NEXT:  .LBB5_2:
 ; LA32-NEXT:    lu12i.w $a1, -1
 ; LA32-NEXT:    ori $a1, $a1, 2046
 ; LA32-NEXT:    sltu $a0, $a1, $a0
+; LA32-NEXT:    move $a1, $zero
+; LA32-NEXT:    ret
+; LA32-NEXT:  .LBB5_2:
+; LA32-NEXT:    slti $a0, $a1, 0
+; LA32-NEXT:    xori $a0, $a0, 1
 ; LA32-NEXT:    move $a1, $zero
 ; LA32-NEXT:    ret
 ;
@@ -157,14 +157,14 @@ define i64 @setgt_imm_neg2050(i64 %x) {
 define i64 @setge_imm_raw(i64 %x) {
 ; LA32-LABEL: setge_imm_raw:
 ; LA32:       # %bb.0:
-; LA32-NEXT:    beq $a1, $zero, .LBB6_2
+; LA32-NEXT:    bne $a1, $zero, .LBB6_2
 ; LA32-NEXT:  # %bb.1:
-; LA32-NEXT:    slt $a0, $zero, $a1
+; LA32-NEXT:    sltui $a0, $a0, 7
+; LA32-NEXT:    xori $a0, $a0, 1
 ; LA32-NEXT:    move $a1, $zero
 ; LA32-NEXT:    ret
 ; LA32-NEXT:  .LBB6_2:
-; LA32-NEXT:    sltui $a0, $a0, 7
-; LA32-NEXT:    xori $a0, $a0, 1
+; LA32-NEXT:    slt $a0, $zero, $a1
 ; LA32-NEXT:    move $a1, $zero
 ; LA32-NEXT:    ret
 ;
@@ -184,10 +184,14 @@ define i64 @setge_imm_raw(i64 %x) {
 define i64 @setugt_imm(i64 %x) {
 ; LA32-LABEL: setugt_imm:
 ; LA32:       # %bb.0:
-; LA32-NEXT:    sltu $a1, $zero, $a1
+; LA32-NEXT:    bne $a1, $zero, .LBB7_2
+; LA32-NEXT:  # %bb.1:
 ; LA32-NEXT:    sltui $a0, $a0, 6
 ; LA32-NEXT:    xori $a0, $a0, 1
-; LA32-NEXT:    or $a0, $a0, $a1
+; LA32-NEXT:    move $a1, $zero
+; LA32-NEXT:    ret
+; LA32-NEXT:  .LBB7_2:
+; LA32-NEXT:    sltu $a0, $zero, $a1
 ; LA32-NEXT:    move $a1, $zero
 ; LA32-NEXT:    ret
 ;
@@ -204,10 +208,14 @@ define i64 @setugt_imm(i64 %x) {
 define i64 @setuge_imm(i64 %x) {
 ; LA32-LABEL: setuge_imm:
 ; LA32:       # %bb.0:
-; LA32-NEXT:    sltu $a1, $zero, $a1
+; LA32-NEXT:    bne $a1, $zero, .LBB8_2
+; LA32-NEXT:  # %bb.1:
 ; LA32-NEXT:    sltui $a0, $a0, 5
 ; LA32-NEXT:    xori $a0, $a0, 1
-; LA32-NEXT:    or $a0, $a0, $a1
+; LA32-NEXT:    move $a1, $zero
+; LA32-NEXT:    ret
+; LA32-NEXT:  .LBB8_2:
+; LA32-NEXT:    sltu $a0, $zero, $a1
 ; LA32-NEXT:    move $a1, $zero
 ; LA32-NEXT:    ret
 ;

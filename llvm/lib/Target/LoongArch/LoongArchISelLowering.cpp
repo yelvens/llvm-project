@@ -6854,9 +6854,137 @@ static SDValue performADDCombine(SDNode *N, SelectionDAG &DAG,
                      DL, VT, X, Shift);
 }
 
+// (or (seteq x, C), (seteq x, C + 1)) -> (setult (add x, -C), 2)
+// (and (setne x, C), (setne x, C + 1)) -> (setuge (add x, -C), 2)
+// Fold a membership test of two adjacent constants into a single unsigned
+// range comparison, which selects to one addi + sltui (or just sltui when C
+// is 0).
+static SDValue combineEqSetCCRange(SDNode *N, SelectionDAG &DAG, bool IsAnd,
+                                   EVT GRLenVT) {
+  ISD::CondCode CC = IsAnd ? ISD::SETNE : ISD::SETEQ;
+  SDValue N0 = N->getOperand(0);
+  SDValue N1 = N->getOperand(1);
+  if (N0.getOpcode() != ISD::SETCC || N1.getOpcode() != ISD::SETCC)
+    return SDValue();
+  if (cast<CondCodeSDNode>(N0.getOperand(2))->get() != CC ||
+      cast<CondCodeSDNode>(N1.getOperand(2))->get() != CC)
+    return SDValue();
+  if (N0.getOperand(0) != N1.getOperand(0))
+    return SDValue();
+  SDValue X = N0.getOperand(0);
+  if (X.getValueType() != GRLenVT)
+    return SDValue();
+  auto *C0 = dyn_cast<ConstantSDNode>(N0.getOperand(1));
+  auto *C1 = dyn_cast<ConstantSDNode>(N1.getOperand(1));
+  if (!C0 || !C1)
+    return SDValue();
+  const APInt &A = C0->getAPIntValue();
+  const APInt &B = C1->getAPIntValue();
+  APInt Min = APIntOps::umin(A, B);
+  APInt Max = APIntOps::umax(A, B);
+  if (Max != Min + 1)
+    return SDValue();
+
+  SDLoc DL(N);
+  SDValue Add = X;
+  if (!Min.isZero()) {
+    APInt NegMin = -Min;
+    if (!NegMin.isSignedIntN(12))
+      return SDValue();
+    Add = DAG.getNode(ISD::ADD, DL, X.getValueType(), X,
+                      DAG.getConstant(NegMin, DL, X.getValueType()));
+  }
+  ISD::CondCode NewCC = IsAnd ? ISD::SETUGE : ISD::SETULT;
+  return DAG.getSetCC(DL, N->getValueType(0), Add,
+                      DAG.getConstant(2, DL, X.getValueType()), NewCC);
+}
+
+// (and (setge x, C), (setlt x, D)) -> (setult (add x, -C), D - C)
+// and the canonicalized (setgt x, C - 1) form. The signed range
+// x in [C, D - 1] is equivalent to (x - C) <u (D - C), which selects to
+// addi + sltui instead of the two comparisons.
+// Given a lower-bound compare (setge/setgt x, C) and an upper-bound compare
+// (setlt x, D) on the same value, build
+// (setult (add x, -Lo), D - Lo) for Lo in {C, C + 1}: the signed range
+// x in [Lo, D - 1] is equivalent to (x - Lo) <u (D - Lo), which selects to
+// addi + sltui instead of the two comparisons.
+static SDValue buildRangeSetCC(SDValue LB, SDValue UB, SelectionDAG &DAG,
+                               EVT GRLenVT) {
+  ISD::CondCode LCC = cast<CondCodeSDNode>(LB.getOperand(2))->get();
+  SDValue X = LB.getOperand(0);
+  auto *Cst = dyn_cast<ConstantSDNode>(LB.getOperand(1));
+  auto *Dst = dyn_cast<ConstantSDNode>(UB.getOperand(1));
+  if (!Cst || !Dst)
+    return SDValue();
+  APInt C = Cst->getAPIntValue();
+  APInt D = Dst->getAPIntValue();
+  // SETGE x, C -> range [C, D - 1]; SETGT x, C -> range [C + 1, D - 1].
+  APInt Lo = LCC == ISD::SETGE ? C : C + 1;
+  APInt Width = D - Lo;
+  if (Width.isZero() || !Width.isSignedIntN(12) || Width.isNegative())
+    return SDValue();
+  APInt NegLo = -Lo;
+  if (!NegLo.isSignedIntN(12))
+    return SDValue();
+
+  SDLoc DL(LB);
+  SDValue Add = DAG.getNode(ISD::ADD, DL, X.getValueType(), X,
+                            DAG.getConstant(NegLo, DL, X.getValueType()));
+  return DAG.getSetCC(DL, LB.getValueType(), Add,
+                      DAG.getConstant(Width, DL, X.getValueType()),
+                      ISD::SETULT);
+}
+
+static SDValue combineRangeCheck(SDNode *N, SelectionDAG &DAG, EVT GRLenVT) {
+  SDValue N0 = N->getOperand(0);
+  SDValue N1 = N->getOperand(1);
+  if (N0.getOpcode() != ISD::SETCC || N1.getOpcode() != ISD::SETCC)
+    return SDValue();
+
+  // Find the lower-bound compare (setge/setgt x, C) and the upper-bound
+  // compare (setlt x, D), in either order.
+  auto IsLowerBound = [](SDValue S) {
+    if (S.getOpcode() != ISD::SETCC)
+      return false;
+    ISD::CondCode CC = cast<CondCodeSDNode>(S.getOperand(2))->get();
+    return (CC == ISD::SETGE || CC == ISD::SETGT) &&
+           isa<ConstantSDNode>(S.getOperand(1));
+  };
+  auto IsUpperBound = [](SDValue S) {
+    if (S.getOpcode() != ISD::SETCC)
+      return false;
+    return cast<CondCodeSDNode>(S.getOperand(2))->get() == ISD::SETLT &&
+           isa<ConstantSDNode>(S.getOperand(1));
+  };
+
+  SDValue LB, UB;
+  if (IsLowerBound(N0) && IsUpperBound(N1))
+    LB = N0, UB = N1;
+  else if (IsLowerBound(N1) && IsUpperBound(N0))
+    LB = N1, UB = N0;
+  else
+    return SDValue();
+
+  if (LB.getOperand(0) != UB.getOperand(0) ||
+      LB.getOperand(0).getValueType() != GRLenVT)
+    return SDValue();
+
+  return buildRangeSetCC(LB, UB, DAG, GRLenVT);
+}
+
 static SDValue performANDCombine(SDNode *N, SelectionDAG &DAG,
                                  TargetLowering::DAGCombinerInfo &DCI,
                                  const LoongArchSubtarget &Subtarget) {
+  // (and (setne x, C), (setne x, C + 1)) -> (setuge (add x, -C), 2), the
+  // complement of the or-of-seteq fold.
+  if (SDValue V = combineEqSetCCRange(N, DAG, /*IsAnd=*/true,
+                                      Subtarget.getGRLenVT()))
+    return V;
+  // (and (setge x, C), (setlt x, D)) -> (setult (add x, -C), D - C), the
+  // classic range check: x in [C, D - 1] iff (x - C) <u (D - C).
+  if (SDValue V = combineRangeCheck(N, DAG, Subtarget.getGRLenVT()))
+    return V;
+
   if (DCI.isBeforeLegalizeOps())
     return SDValue();
 
@@ -7233,7 +7361,48 @@ static SDValue performSETCCSelectCombine(SDNode *N, SelectionDAG &DAG,
   if (VT != Subtarget.getGRLenVT())
     return SDValue();
 
+  SDLoc DL(N);
+  SDValue TrueV = N->getOperand(1);
+  SDValue FalseV = N->getOperand(2);
   SDValue CondV = N->getOperand(0);
+
+  // The generic combiner decomposes select (and (x >= C), (x < D)), t, f
+  // into select (x >= C), (select (x < D), t, f), f. Rebuild the range check
+  // so the condition selects to a single addi + sltui instead of the two
+  // comparisons.
+  if (TrueV.getOpcode() == ISD::SELECT && TrueV.getOperand(2) == FalseV &&
+      CondV.getOpcode() == ISD::SETCC &&
+      TrueV.getOperand(0).getOpcode() == ISD::SETCC) {
+    auto IsLowerBound = [](SDValue S) {
+      if (S.getOpcode() != ISD::SETCC)
+        return false;
+      ISD::CondCode CC = cast<CondCodeSDNode>(S.getOperand(2))->get();
+      return (CC == ISD::SETGE || CC == ISD::SETGT) &&
+             isa<ConstantSDNode>(S.getOperand(1));
+    };
+    auto IsUpperBound = [](SDValue S) {
+      if (S.getOpcode() != ISD::SETCC)
+        return false;
+      return cast<CondCodeSDNode>(S.getOperand(2))->get() == ISD::SETLT &&
+             isa<ConstantSDNode>(S.getOperand(1));
+    };
+
+    SDValue InnerCond = TrueV.getOperand(0);
+    SDValue LB, UB;
+    if (IsLowerBound(CondV) && IsUpperBound(InnerCond))
+      LB = CondV, UB = InnerCond;
+    else if (IsLowerBound(InnerCond) && IsUpperBound(CondV))
+      LB = InnerCond, UB = CondV;
+    else
+      LB = UB = SDValue();
+
+    if (LB && LB.getOperand(0) == UB.getOperand(0) &&
+        LB.getOperand(0).getValueType() == Subtarget.getGRLenVT()) {
+      if (SDValue Range = buildRangeSetCC(LB, UB, DAG, Subtarget.getGRLenVT()))
+        return DAG.getSelect(DL, VT, Range, TrueV.getOperand(1), FalseV);
+    }
+  }
+
   if (CondV.getOpcode() != ISD::SETCC || !CondV.hasOneUse())
     return SDValue();
 
@@ -7302,14 +7471,38 @@ static SDValue performSETCCSelectCombine(SDNode *N, SelectionDAG &DAG,
     NewImm = CPlus1;
     Swap = false;
     break;
+  case ISD::SETEQ:
+  case ISD::SETNE:
+    // (select (seteq x, C), a, b) -> (select (add x, -C), b, a)
+    // (select (setne x, C), a, b) -> (select (add x, -C), a, b)
+    if (LHS.getOpcode() == ISD::AND && LHS.hasOneUse() &&
+        isa<ConstantSDNode>(LHS.getOperand(1))) {
+      uint64_t Mask = LHS.getConstantOperandVal(1);
+      if (isPowerOf2_64(Mask) || isMask_64(Mask))
+        return SDValue();
+    }
+    {
+      SDValue Mask = LHS;
+      if (!C.isZero()) {
+        if ((-C).isSignedIntN(12)) {
+          // addi x, -C (zero iff x == C).
+          Mask = DAG.getNode(ISD::ADD, DL, LHS.getValueType(), LHS,
+                             DAG.getConstant(-C, DL, LHS.getValueType()));
+        } else {
+          return SDValue();
+        }
+      }
+      SDValue TrueV = N->getOperand(1);
+      SDValue FalseV = N->getOperand(2);
+      if (CC == ISD::SETEQ)
+        std::swap(TrueV, FalseV);
+      return DAG.getSelect(DL, VT, Mask, TrueV, FalseV);
+    }
   }
 
-  SDLoc DL(N);
   SDValue NewSetCC = DAG.getSetCC(DL, CondV.getValueType(), LHS,
                                   DAG.getConstant(NewImm, DL, LHS.getValueType()),
                                   NewCC);
-  SDValue TrueV = N->getOperand(1);
-  SDValue FalseV = N->getOperand(2);
   if (Swap)
     std::swap(TrueV, FalseV);
   return DAG.getSelect(DL, VT, NewSetCC, TrueV, FalseV);
@@ -7542,6 +7735,13 @@ static SDValue performBITCASTCombine(SDNode *N, SelectionDAG &DAG,
 static SDValue performORCombine(SDNode *N, SelectionDAG &DAG,
                                 TargetLowering::DAGCombinerInfo &DCI,
                                 const LoongArchSubtarget &Subtarget) {
+  // (or (seteq x, C), (seteq x, C + 1)) -> (setult (add x, -C), 2). The two
+  // comparisons collapse into a single sltui, e.g. (x == 0) | (x == 1) is
+  // just x <u 2, and (x == 0) | (x == -1) is (x + 1) <u 2.
+  if (SDValue V = combineEqSetCCRange(N, DAG, /*IsAnd=*/false,
+                                      Subtarget.getGRLenVT()))
+    return V;
+
   MVT GRLenVT = Subtarget.getGRLenVT();
   EVT ValTy = N->getValueType(0);
   SDValue N0 = N->getOperand(0), N1 = N->getOperand(1);
@@ -8142,6 +8342,14 @@ static SDValue performSELECTCombine(SDNode *N, SelectionDAG &DAG,
   SDValue TrueV = N->getOperand(1);
   SDValue FalseV = N->getOperand(2);
   SDLoc DL(N);
+
+  // The binop fold below is only valid for a 0/1 boolean condition, since the
+  // generic combiner may rewrite select(Cond, 0, 1) as (xor Cond, 1).
+  // performSETCCSelectCombine can leave a raw (x - C) mask as the condition,
+  // so bail out unless the high bits are known zero.
+  if (!DAG.MaskedValueIsZero(
+          Cond, APInt::getBitsSetFrom(Cond.getValueSizeInBits(), 1)))
+    return SDValue();
 
   auto TryFold = [&](SDValue BinV, SDValue SharedV,
                      bool BinIsTrueArm) -> SDValue {

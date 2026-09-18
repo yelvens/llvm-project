@@ -320,22 +320,20 @@ define i32 @overflow_add_positive_const_limit(i8 zeroext %a) {
 define i32 @unsafe_add_underflow(i8 zeroext %a) {
 ; LA32R-LABEL: unsafe_add_underflow:
 ; LA32R:       # %bb.0:
-; LA32R-NEXT:    move $a1, $a0
-; LA32R-NEXT:    ori $a2, $zero, 1
-; LA32R-NEXT:    ori $a0, $zero, 8
-; LA32R-NEXT:    beq $a1, $a2, .LBB7_2
-; LA32R-NEXT:  # %bb.1:
+; LA32R-NEXT:    addi.w $a1, $a0, -1
 ; LA32R-NEXT:    ori $a0, $zero, 16
+; LA32R-NEXT:    bne $a1, $zero, .LBB7_2
+; LA32R-NEXT:  # %bb.1:
+; LA32R-NEXT:    ori $a0, $zero, 8
 ; LA32R-NEXT:  .LBB7_2:
 ; LA32R-NEXT:    ret
 ;
 ; LA32S-LABEL: unsafe_add_underflow:
 ; LA32S:       # %bb.0:
 ; LA32S-NEXT:    addi.w $a0, $a0, -1
-; LA32S-NEXT:    sltui $a0, $a0, 1
-; LA32S-NEXT:    ori $a1, $zero, 16
+; LA32S-NEXT:    ori $a1, $zero, 8
 ; LA32S-NEXT:    masknez $a1, $a1, $a0
-; LA32S-NEXT:    ori $a2, $zero, 8
+; LA32S-NEXT:    ori $a2, $zero, 16
 ; LA32S-NEXT:    maskeqz $a0, $a2, $a0
 ; LA32S-NEXT:    or $a0, $a0, $a1
 ; LA32S-NEXT:    ret
@@ -343,10 +341,9 @@ define i32 @unsafe_add_underflow(i8 zeroext %a) {
 ; LA64-LABEL: unsafe_add_underflow:
 ; LA64:       # %bb.0:
 ; LA64-NEXT:    addi.d $a0, $a0, -1
-; LA64-NEXT:    sltui $a0, $a0, 1
-; LA64-NEXT:    ori $a1, $zero, 16
+; LA64-NEXT:    ori $a1, $zero, 8
 ; LA64-NEXT:    masknez $a1, $a1, $a0
-; LA64-NEXT:    ori $a2, $zero, 8
+; LA64-NEXT:    ori $a2, $zero, 16
 ; LA64-NEXT:    maskeqz $a0, $a2, $a0
 ; LA64-NEXT:    or $a0, $a0, $a1
 ; LA64-NEXT:    ret
@@ -359,28 +356,28 @@ define i32 @safe_add_underflow(i8 zeroext %a) {
 ; LA32R-LABEL: safe_add_underflow:
 ; LA32R:       # %bb.0:
 ; LA32R-NEXT:    move $a1, $a0
-; LA32R-NEXT:    ori $a0, $zero, 8
-; LA32R-NEXT:    beq $a1, $zero, .LBB8_2
-; LA32R-NEXT:  # %bb.1:
 ; LA32R-NEXT:    ori $a0, $zero, 16
+; LA32R-NEXT:    bne $a1, $zero, .LBB8_2
+; LA32R-NEXT:  # %bb.1:
+; LA32R-NEXT:    ori $a0, $zero, 8
 ; LA32R-NEXT:  .LBB8_2:
 ; LA32R-NEXT:    ret
 ;
 ; LA32S-LABEL: safe_add_underflow:
 ; LA32S:       # %bb.0:
-; LA32S-NEXT:    ori $a1, $zero, 16
-; LA32S-NEXT:    maskeqz $a1, $a1, $a0
-; LA32S-NEXT:    ori $a2, $zero, 8
-; LA32S-NEXT:    masknez $a0, $a2, $a0
+; LA32S-NEXT:    ori $a1, $zero, 8
+; LA32S-NEXT:    masknez $a1, $a1, $a0
+; LA32S-NEXT:    ori $a2, $zero, 16
+; LA32S-NEXT:    maskeqz $a0, $a2, $a0
 ; LA32S-NEXT:    or $a0, $a0, $a1
 ; LA32S-NEXT:    ret
 ;
 ; LA64-LABEL: safe_add_underflow:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    ori $a1, $zero, 16
-; LA64-NEXT:    maskeqz $a1, $a1, $a0
-; LA64-NEXT:    ori $a2, $zero, 8
-; LA64-NEXT:    masknez $a0, $a2, $a0
+; LA64-NEXT:    ori $a1, $zero, 8
+; LA64-NEXT:    masknez $a1, $a1, $a0
+; LA64-NEXT:    ori $a2, $zero, 16
+; LA64-NEXT:    maskeqz $a0, $a2, $a0
 ; LA64-NEXT:    or $a0, $a0, $a1
 ; LA64-NEXT:    ret
   %cmp = icmp eq i8 %a, 0
@@ -509,28 +506,28 @@ define i32 @safe_sub_underflow(i8 zeroext %a) {
 ; LA32R-LABEL: safe_sub_underflow:
 ; LA32R:       # %bb.0:
 ; LA32R-NEXT:    move $a1, $a0
-; LA32R-NEXT:    ori $a0, $zero, 16
-; LA32R-NEXT:    beq $a1, $zero, .LBB12_2
-; LA32R-NEXT:  # %bb.1:
 ; LA32R-NEXT:    ori $a0, $zero, 8
+; LA32R-NEXT:    bne $a1, $zero, .LBB12_2
+; LA32R-NEXT:  # %bb.1:
+; LA32R-NEXT:    ori $a0, $zero, 16
 ; LA32R-NEXT:  .LBB12_2:
 ; LA32R-NEXT:    ret
 ;
 ; LA32S-LABEL: safe_sub_underflow:
 ; LA32S:       # %bb.0:
-; LA32S-NEXT:    ori $a1, $zero, 8
-; LA32S-NEXT:    maskeqz $a1, $a1, $a0
-; LA32S-NEXT:    ori $a2, $zero, 16
-; LA32S-NEXT:    masknez $a0, $a2, $a0
+; LA32S-NEXT:    ori $a1, $zero, 16
+; LA32S-NEXT:    masknez $a1, $a1, $a0
+; LA32S-NEXT:    ori $a2, $zero, 8
+; LA32S-NEXT:    maskeqz $a0, $a2, $a0
 ; LA32S-NEXT:    or $a0, $a0, $a1
 ; LA32S-NEXT:    ret
 ;
 ; LA64-LABEL: safe_sub_underflow:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    ori $a1, $zero, 8
-; LA64-NEXT:    maskeqz $a1, $a1, $a0
-; LA64-NEXT:    ori $a2, $zero, 16
-; LA64-NEXT:    masknez $a0, $a2, $a0
+; LA64-NEXT:    ori $a1, $zero, 16
+; LA64-NEXT:    masknez $a1, $a1, $a0
+; LA64-NEXT:    ori $a2, $zero, 8
+; LA64-NEXT:    maskeqz $a0, $a2, $a0
 ; LA64-NEXT:    or $a0, $a0, $a1
 ; LA64-NEXT:    ret
   %cmp.not = icmp eq i8 %a, 0
