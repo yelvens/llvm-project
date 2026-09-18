@@ -8,28 +8,21 @@
 ; or/and + xori instead of two xori + or/and (and_icmp_sge/or_icmp_sge below),
 ; matching the sequences RISC-V emits for the same shapes.
 
-; TODO: A follow-up patch will apply De Morgan's law, folding the two xors
-; into a single one and letting the logic op select with or/and + xori. The
-; CHECK lines for and_icmp_sge, or_icmp_sge, and_icmp_sle, or_icmp_sle,
-; and_icmp_uge, or_icmp_uge, and_icmp_ule and or_icmp_ule are expected to
-; change. and_icmp_eq, or_icmp_ne, and_icmp_mixed and or_icmp_mixed stay
-; as-is.
-
 define i1 @and_icmp_sge(i32 signext %a, i32 signext %b, i32 signext %c, i32 signext %d) nounwind {
 ; LA32-LABEL: and_icmp_sge:
 ; LA32:       # %bb.0:
 ; LA32-NEXT:    slt $a0, $a0, $a1
 ; LA32-NEXT:    slt $a1, $a2, $a3
-; LA32-NEXT:    xori $a1, $a1, 1
-; LA32-NEXT:    andn $a0, $a1, $a0
+; LA32-NEXT:    or $a0, $a0, $a1
+; LA32-NEXT:    xori $a0, $a0, 1
 ; LA32-NEXT:    ret
 ;
 ; LA64-LABEL: and_icmp_sge:
 ; LA64:       # %bb.0:
 ; LA64-NEXT:    slt $a0, $a0, $a1
 ; LA64-NEXT:    slt $a1, $a2, $a3
-; LA64-NEXT:    xori $a1, $a1, 1
-; LA64-NEXT:    andn $a0, $a1, $a0
+; LA64-NEXT:    or $a0, $a0, $a1
+; LA64-NEXT:    xori $a0, $a0, 1
 ; LA64-NEXT:    ret
   %1 = icmp sge i32 %a, %b
   %2 = icmp sge i32 %c, %d
@@ -41,19 +34,17 @@ define i1 @or_icmp_sge(i32 signext %a, i32 signext %b, i32 signext %c, i32 signe
 ; LA32-LABEL: or_icmp_sge:
 ; LA32:       # %bb.0:
 ; LA32-NEXT:    slt $a0, $a0, $a1
-; LA32-NEXT:    xori $a0, $a0, 1
 ; LA32-NEXT:    slt $a1, $a2, $a3
-; LA32-NEXT:    xori $a1, $a1, 1
-; LA32-NEXT:    or $a0, $a0, $a1
+; LA32-NEXT:    and $a0, $a0, $a1
+; LA32-NEXT:    xori $a0, $a0, 1
 ; LA32-NEXT:    ret
 ;
 ; LA64-LABEL: or_icmp_sge:
 ; LA64:       # %bb.0:
 ; LA64-NEXT:    slt $a0, $a0, $a1
-; LA64-NEXT:    xori $a0, $a0, 1
 ; LA64-NEXT:    slt $a1, $a2, $a3
-; LA64-NEXT:    xori $a1, $a1, 1
-; LA64-NEXT:    or $a0, $a0, $a1
+; LA64-NEXT:    and $a0, $a0, $a1
+; LA64-NEXT:    xori $a0, $a0, 1
 ; LA64-NEXT:    ret
   %1 = icmp sge i32 %a, %b
   %2 = icmp sge i32 %c, %d
@@ -66,16 +57,16 @@ define i1 @and_icmp_sle(i32 signext %a, i32 signext %b, i32 signext %c, i32 sign
 ; LA32:       # %bb.0:
 ; LA32-NEXT:    slt $a0, $a1, $a0
 ; LA32-NEXT:    slt $a1, $a3, $a2
-; LA32-NEXT:    xori $a1, $a1, 1
-; LA32-NEXT:    andn $a0, $a1, $a0
+; LA32-NEXT:    or $a0, $a0, $a1
+; LA32-NEXT:    xori $a0, $a0, 1
 ; LA32-NEXT:    ret
 ;
 ; LA64-LABEL: and_icmp_sle:
 ; LA64:       # %bb.0:
 ; LA64-NEXT:    slt $a0, $a1, $a0
 ; LA64-NEXT:    slt $a1, $a3, $a2
-; LA64-NEXT:    xori $a1, $a1, 1
-; LA64-NEXT:    andn $a0, $a1, $a0
+; LA64-NEXT:    or $a0, $a0, $a1
+; LA64-NEXT:    xori $a0, $a0, 1
 ; LA64-NEXT:    ret
   %1 = icmp sle i32 %a, %b
   %2 = icmp sle i32 %c, %d
@@ -87,19 +78,17 @@ define i1 @or_icmp_sle(i32 signext %a, i32 signext %b, i32 signext %c, i32 signe
 ; LA32-LABEL: or_icmp_sle:
 ; LA32:       # %bb.0:
 ; LA32-NEXT:    slt $a0, $a1, $a0
-; LA32-NEXT:    xori $a0, $a0, 1
 ; LA32-NEXT:    slt $a1, $a3, $a2
-; LA32-NEXT:    xori $a1, $a1, 1
-; LA32-NEXT:    or $a0, $a0, $a1
+; LA32-NEXT:    and $a0, $a0, $a1
+; LA32-NEXT:    xori $a0, $a0, 1
 ; LA32-NEXT:    ret
 ;
 ; LA64-LABEL: or_icmp_sle:
 ; LA64:       # %bb.0:
 ; LA64-NEXT:    slt $a0, $a1, $a0
-; LA64-NEXT:    xori $a0, $a0, 1
 ; LA64-NEXT:    slt $a1, $a3, $a2
-; LA64-NEXT:    xori $a1, $a1, 1
-; LA64-NEXT:    or $a0, $a0, $a1
+; LA64-NEXT:    and $a0, $a0, $a1
+; LA64-NEXT:    xori $a0, $a0, 1
 ; LA64-NEXT:    ret
   %1 = icmp sle i32 %a, %b
   %2 = icmp sle i32 %c, %d
@@ -112,16 +101,16 @@ define i1 @and_icmp_uge(i32 signext %a, i32 signext %b, i32 signext %c, i32 sign
 ; LA32:       # %bb.0:
 ; LA32-NEXT:    sltu $a0, $a0, $a1
 ; LA32-NEXT:    sltu $a1, $a2, $a3
-; LA32-NEXT:    xori $a1, $a1, 1
-; LA32-NEXT:    andn $a0, $a1, $a0
+; LA32-NEXT:    or $a0, $a0, $a1
+; LA32-NEXT:    xori $a0, $a0, 1
 ; LA32-NEXT:    ret
 ;
 ; LA64-LABEL: and_icmp_uge:
 ; LA64:       # %bb.0:
 ; LA64-NEXT:    sltu $a0, $a0, $a1
 ; LA64-NEXT:    sltu $a1, $a2, $a3
-; LA64-NEXT:    xori $a1, $a1, 1
-; LA64-NEXT:    andn $a0, $a1, $a0
+; LA64-NEXT:    or $a0, $a0, $a1
+; LA64-NEXT:    xori $a0, $a0, 1
 ; LA64-NEXT:    ret
   %1 = icmp uge i32 %a, %b
   %2 = icmp uge i32 %c, %d
@@ -133,19 +122,17 @@ define i1 @or_icmp_uge(i32 signext %a, i32 signext %b, i32 signext %c, i32 signe
 ; LA32-LABEL: or_icmp_uge:
 ; LA32:       # %bb.0:
 ; LA32-NEXT:    sltu $a0, $a0, $a1
-; LA32-NEXT:    xori $a0, $a0, 1
 ; LA32-NEXT:    sltu $a1, $a2, $a3
-; LA32-NEXT:    xori $a1, $a1, 1
-; LA32-NEXT:    or $a0, $a0, $a1
+; LA32-NEXT:    and $a0, $a0, $a1
+; LA32-NEXT:    xori $a0, $a0, 1
 ; LA32-NEXT:    ret
 ;
 ; LA64-LABEL: or_icmp_uge:
 ; LA64:       # %bb.0:
 ; LA64-NEXT:    sltu $a0, $a0, $a1
-; LA64-NEXT:    xori $a0, $a0, 1
 ; LA64-NEXT:    sltu $a1, $a2, $a3
-; LA64-NEXT:    xori $a1, $a1, 1
-; LA64-NEXT:    or $a0, $a0, $a1
+; LA64-NEXT:    and $a0, $a0, $a1
+; LA64-NEXT:    xori $a0, $a0, 1
 ; LA64-NEXT:    ret
   %1 = icmp uge i32 %a, %b
   %2 = icmp uge i32 %c, %d
@@ -158,16 +145,16 @@ define i1 @and_icmp_ule(i32 signext %a, i32 signext %b, i32 signext %c, i32 sign
 ; LA32:       # %bb.0:
 ; LA32-NEXT:    sltu $a0, $a1, $a0
 ; LA32-NEXT:    sltu $a1, $a3, $a2
-; LA32-NEXT:    xori $a1, $a1, 1
-; LA32-NEXT:    andn $a0, $a1, $a0
+; LA32-NEXT:    or $a0, $a0, $a1
+; LA32-NEXT:    xori $a0, $a0, 1
 ; LA32-NEXT:    ret
 ;
 ; LA64-LABEL: and_icmp_ule:
 ; LA64:       # %bb.0:
 ; LA64-NEXT:    sltu $a0, $a1, $a0
 ; LA64-NEXT:    sltu $a1, $a3, $a2
-; LA64-NEXT:    xori $a1, $a1, 1
-; LA64-NEXT:    andn $a0, $a1, $a0
+; LA64-NEXT:    or $a0, $a0, $a1
+; LA64-NEXT:    xori $a0, $a0, 1
 ; LA64-NEXT:    ret
   %1 = icmp ule i32 %a, %b
   %2 = icmp ule i32 %c, %d
@@ -179,19 +166,17 @@ define i1 @or_icmp_ule(i32 signext %a, i32 signext %b, i32 signext %c, i32 signe
 ; LA32-LABEL: or_icmp_ule:
 ; LA32:       # %bb.0:
 ; LA32-NEXT:    sltu $a0, $a1, $a0
-; LA32-NEXT:    xori $a0, $a0, 1
 ; LA32-NEXT:    sltu $a1, $a3, $a2
-; LA32-NEXT:    xori $a1, $a1, 1
-; LA32-NEXT:    or $a0, $a0, $a1
+; LA32-NEXT:    and $a0, $a0, $a1
+; LA32-NEXT:    xori $a0, $a0, 1
 ; LA32-NEXT:    ret
 ;
 ; LA64-LABEL: or_icmp_ule:
 ; LA64:       # %bb.0:
 ; LA64-NEXT:    sltu $a0, $a1, $a0
-; LA64-NEXT:    xori $a0, $a0, 1
 ; LA64-NEXT:    sltu $a1, $a3, $a2
-; LA64-NEXT:    xori $a1, $a1, 1
-; LA64-NEXT:    or $a0, $a0, $a1
+; LA64-NEXT:    and $a0, $a0, $a1
+; LA64-NEXT:    xori $a0, $a0, 1
 ; LA64-NEXT:    ret
   %1 = icmp ule i32 %a, %b
   %2 = icmp ule i32 %c, %d

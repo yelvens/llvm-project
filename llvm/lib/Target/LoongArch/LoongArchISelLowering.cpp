@@ -6972,6 +6972,56 @@ static SDValue combineRangeCheck(SDNode *N, SelectionDAG &DAG, EVT GRLenVT) {
   return buildRangeSetCC(LB, UB, DAG, GRLenVT);
 }
 
+// Apply DeMorgan's law to (and/or (xor X, 1), (xor Y, 1)) if X and Y are 0/1.
+// SETGE/SETLE/SETUGE/SETULE are expanded during legalization into a
+// (xor (setcc ...), 1) inversion, so AND/OR of two such conditions (or of any
+// other two inverted 0/1 values) materializes two xors before the logic op.
+// Rewriting the whole expression as (xor (or/and X, Y), 1) keeps a single xor
+// and lets the logic op select with or/and + xori, matching what RISC-V does.
+static SDValue combineDeMorganOfBoolean(SDNode *N, SelectionDAG &DAG) {
+  SDValue N0 = N->getOperand(0);
+  SDValue N1 = N->getOperand(1);
+  bool IsAnd = N->getOpcode() == ISD::AND;
+
+  if (N0.getOpcode() != ISD::XOR || N1.getOpcode() != ISD::XOR)
+    return SDValue();
+
+  if (!N0.hasOneUse() || !N1.hasOneUse())
+    return SDValue();
+
+  SDValue N01 = N0.getOperand(1);
+  SDValue N11 = N1.getOperand(1);
+
+  // For AND, SimplifyDemandedBits may have turned one of the (xor X, 1) into
+  // (xor X, -1) based on the upper bits of the other operand being 0. If the
+  // operation is And, allow one of the Xors to use -1.
+  if (isOneConstant(N01)) {
+    if (!isOneConstant(N11) && !(IsAnd && isAllOnesConstant(N11)))
+      return SDValue();
+  } else if (isOneConstant(N11)) {
+    // N01 and N11 being 1 was already handled. Handle N11==1 and N01==-1.
+    if (!(IsAnd && isAllOnesConstant(N01)))
+      return SDValue();
+  } else
+    return SDValue();
+
+  EVT VT = N->getValueType(0);
+
+  SDValue N00 = N0.getOperand(0);
+  SDValue N10 = N1.getOperand(0);
+
+  // The LHS of the xors needs to be 0/1.
+  APInt Mask = APInt::getBitsSetFrom(VT.getSizeInBits(), 1);
+  if (!DAG.MaskedValueIsZero(N00, Mask) || !DAG.MaskedValueIsZero(N10, Mask))
+    return SDValue();
+
+  // Invert the opcode and insert a new xor.
+  SDLoc DL(N);
+  unsigned Opc = IsAnd ? ISD::OR : ISD::AND;
+  SDValue Logic = DAG.getNode(Opc, DL, VT, N00, N10);
+  return DAG.getNode(ISD::XOR, DL, VT, Logic, DAG.getConstant(1, DL, VT));
+}
+
 static SDValue performANDCombine(SDNode *N, SelectionDAG &DAG,
                                  TargetLowering::DAGCombinerInfo &DCI,
                                  const LoongArchSubtarget &Subtarget) {
@@ -6984,6 +7034,10 @@ static SDValue performANDCombine(SDNode *N, SelectionDAG &DAG,
   // classic range check: x in [C, D - 1] iff (x - C) <u (D - C).
   if (SDValue V = combineRangeCheck(N, DAG, Subtarget.getGRLenVT()))
     return V;
+  // (and (xor X, 1), (xor Y, 1)) -> (xor (or X, Y), 1) when X and Y are 0/1.
+  if (DCI.isAfterLegalizeDAG())
+    if (SDValue V = combineDeMorganOfBoolean(N, DAG))
+      return V;
 
   if (DCI.isBeforeLegalizeOps())
     return SDValue();
@@ -7765,6 +7819,10 @@ static SDValue performORCombine(SDNode *N, SelectionDAG &DAG,
   if (SDValue V = combineEqSetCCRange(N, DAG, /*IsAnd=*/false,
                                       Subtarget.getGRLenVT()))
     return V;
+  // (or (xor X, 1), (xor Y, 1)) -> (xor (and X, Y), 1) when X and Y are 0/1.
+  if (DCI.isAfterLegalizeDAG())
+    if (SDValue V = combineDeMorganOfBoolean(N, DAG))
+      return V;
 
   MVT GRLenVT = Subtarget.getGRLenVT();
   EVT ValTy = N->getValueType(0);
