@@ -8299,6 +8299,94 @@ static SDValue foldVMskZeroTest(SDValue LHS, SDValue RHS, ISD::CondCode CC,
                      DL, Subtarget.getGRLenVT(), Src);
 }
 
+// Fold an equality compare of a shifted mask into a bitfield extract compare:
+//
+//   (X & (Mask << Idx)) == (C << Idx)   ->   bstrpick(X, Idx+Len-1, Idx) == C
+//
+// The AND is selected as `bstrpick + slli` (see performANDCombine), and the
+// shift back up is only needed to reconstruct the masked value. When the
+// comparison is the value's only consumer the shift is redundant, so drop it.
+// This also recognizes the already-combined `shl(bstrpick, Idx)` form, since
+// performANDCombine may have run first.
+static SDValue foldMaskedCompareToBitfield(
+    SDNode *N, SelectionDAG &DAG, const LoongArchSubtarget &Subtarget) {
+  // bstrpick is only available with the 32S feature.
+  if (!Subtarget.has32S())
+    return SDValue();
+
+  EVT VT = N->getValueType(0);
+  SDValue LHS = N->getOperand(0);
+  EVT OpVT = LHS.getValueType();
+  if (OpVT != Subtarget.getGRLenVT())
+    return SDValue();
+
+  ISD::CondCode CC = cast<CondCodeSDNode>(N->getOperand(2))->get();
+  if (CC != ISD::SETEQ && CC != ISD::SETNE)
+    return SDValue();
+
+  auto *RHSC = dyn_cast<ConstantSDNode>(N->getOperand(1));
+  if (!RHSC)
+    return SDValue();
+  const APInt &C = RHSC->getAPIntValue();
+  unsigned Size = OpVT.getSizeInBits();
+  SDLoc DL(N);
+
+  // Form 1: (X & Mask) == C with Mask a shifted mask.
+  if (LHS.getOpcode() == ISD::AND && LHS.hasOneUse()) {
+    auto *MaskC = dyn_cast<ConstantSDNode>(LHS.getOperand(1));
+    if (!MaskC)
+      return SDValue();
+    unsigned Idx, Len;
+    if (!isShiftedMask_64(MaskC->getZExtValue(), Idx, Len))
+      return SDValue();
+
+    // If the constant sets bits outside the mask it can never match.
+    if ((C & ~MaskC->getAPIntValue()) != 0)
+      return DAG.getBoolConstant(CC == ISD::SETNE, DL, VT, OpVT);
+
+    // A low mask (Idx == 0) does not have a shift to fold away. A single
+    // sign bit is kept as an AND so the branch lowering can use bltz/bgez.
+    if (Idx == 0 || (Len == 1 && Idx == Size - 1))
+      return SDValue();
+
+    APInt NewC = C.lshr(Idx);
+    SDValue Field = DAG.getNode(
+        LoongArchISD::BSTRPICK, DL, OpVT, LHS.getOperand(0),
+        DAG.getConstant(Idx + Len - 1, DL, Subtarget.getGRLenVT()),
+        DAG.getConstant(Idx, DL, Subtarget.getGRLenVT()));
+    return DAG.getSetCC(DL, VT, Field, DAG.getConstant(NewC, DL, OpVT), CC);
+  }
+
+  // Form 2: (shl (bstrpick X, msb, lsb), Idx) == C, produced by
+  // performANDCombine. The extract only produces msb-lsb+1 bits, so the shift
+  // does not overflow and can be mirrored on the constant.
+  if (LHS.getOpcode() == ISD::SHL) {
+    SDValue Field = LHS.getOperand(0);
+    if (Field.getOpcode() != LoongArchISD::BSTRPICK)
+      return SDValue();
+    auto *ShC = dyn_cast<ConstantSDNode>(LHS.getOperand(1));
+    auto *MsbC = dyn_cast<ConstantSDNode>(Field.getOperand(1));
+    auto *LsbC = dyn_cast<ConstantSDNode>(Field.getOperand(2));
+    if (!ShC || !MsbC || !LsbC)
+      return SDValue();
+    unsigned Idx = ShC->getZExtValue();
+    unsigned Len = MsbC->getZExtValue() - LsbC->getZExtValue() + 1;
+    if (Idx == 0 || Idx >= Size || Idx + Len > Size ||
+        (Len == 1 && MsbC->getZExtValue() == Size - 1) ||
+        !C.trunc(Idx).isZero())
+      return SDValue();
+
+    APInt NewC = C.lshr(Idx);
+    // The extracted field only produces Len bits, so a constant with bits
+    // above Len can never match.
+    if (NewC.getActiveBits() > Len)
+      return DAG.getBoolConstant(CC == ISD::SETNE, DL, VT, OpVT);
+    return DAG.getSetCC(DL, VT, Field, DAG.getConstant(NewC, DL, OpVT), CC);
+  }
+
+  return SDValue();
+}
+
 // Eliminate redundant truncation and zero-extension nodes.
 // * Case 1:
 //  +------------+ +------------+ +------------+
@@ -8361,6 +8449,9 @@ static SDValue foldVMskZeroTest(SDValue LHS, SDValue RHS, ISD::CondCode CC,
 static SDValue performSETCCCombine(SDNode *N, SelectionDAG &DAG,
                                    TargetLowering::DAGCombinerInfo &DCI,
                                    const LoongArchSubtarget &Subtarget) {
+  if (SDValue V = foldMaskedCompareToBitfield(N, DAG, Subtarget))
+    return V;
+
   ISD::CondCode CC = N->getOperandCondCode(2);
 
   if (N->getValueType(0) == Subtarget.getGRLenVT())

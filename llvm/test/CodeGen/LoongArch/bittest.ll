@@ -390,11 +390,10 @@ define signext i32 @bit_11_z_select_i32(i32 signext %a, i32 signext %b, i32 sign
 ;
 ; LA64-LABEL: bit_11_z_select_i32:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    andi $a0, $a0, 2048
-; LA64-NEXT:    sltui $a0, $a0, 1
-; LA64-NEXT:    masknez $a2, $a2, $a0
-; LA64-NEXT:    maskeqz $a0, $a1, $a0
-; LA64-NEXT:    or $a0, $a0, $a2
+; LA64-NEXT:    bstrpick.d $a0, $a0, 11, 11
+; LA64-NEXT:    masknez $a1, $a1, $a0
+; LA64-NEXT:    maskeqz $a0, $a2, $a0
+; LA64-NEXT:    or $a0, $a0, $a1
 ; LA64-NEXT:    ret
   %1 = and i32 %a, 2048
   %2 = icmp eq i32 %1, 0
@@ -439,12 +438,10 @@ define signext i32 @bit_20_z_select_i32(i32 signext %a, i32 signext %b, i32 sign
 ;
 ; LA64-LABEL: bit_20_z_select_i32:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    lu12i.w $a3, 256
-; LA64-NEXT:    and $a0, $a0, $a3
-; LA64-NEXT:    sltui $a0, $a0, 1
-; LA64-NEXT:    masknez $a2, $a2, $a0
-; LA64-NEXT:    maskeqz $a0, $a1, $a0
-; LA64-NEXT:    or $a0, $a0, $a2
+; LA64-NEXT:    bstrpick.d $a0, $a0, 20, 20
+; LA64-NEXT:    masknez $a1, $a1, $a0
+; LA64-NEXT:    maskeqz $a0, $a2, $a0
+; LA64-NEXT:    or $a0, $a0, $a1
 ; LA64-NEXT:    ret
   %1 = and i32 %a, 1048576
   %2 = icmp eq i32 %1, 0
@@ -591,11 +588,10 @@ define i64 @bit_11_z_select_i64(i64 %a, i64 %b, i64 %c) {
 ;
 ; LA64-LABEL: bit_11_z_select_i64:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    andi $a0, $a0, 2048
-; LA64-NEXT:    sltui $a0, $a0, 1
-; LA64-NEXT:    masknez $a2, $a2, $a0
-; LA64-NEXT:    maskeqz $a0, $a1, $a0
-; LA64-NEXT:    or $a0, $a0, $a2
+; LA64-NEXT:    bstrpick.d $a0, $a0, 11, 11
+; LA64-NEXT:    masknez $a1, $a1, $a0
+; LA64-NEXT:    maskeqz $a0, $a2, $a0
+; LA64-NEXT:    or $a0, $a0, $a1
 ; LA64-NEXT:    ret
   %1 = and i64 %a, 2048
   %2 = icmp eq i64 %1, 0
@@ -645,12 +641,10 @@ define i64 @bit_20_z_select_i64(i64 %a, i64 %b, i64 %c) {
 ;
 ; LA64-LABEL: bit_20_z_select_i64:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    lu12i.w $a3, 256
-; LA64-NEXT:    and $a0, $a0, $a3
-; LA64-NEXT:    sltui $a0, $a0, 1
-; LA64-NEXT:    masknez $a2, $a2, $a0
-; LA64-NEXT:    maskeqz $a0, $a1, $a0
-; LA64-NEXT:    or $a0, $a0, $a2
+; LA64-NEXT:    bstrpick.d $a0, $a0, 20, 20
+; LA64-NEXT:    masknez $a1, $a1, $a0
+; LA64-NEXT:    maskeqz $a0, $a2, $a0
+; LA64-NEXT:    or $a0, $a0, $a1
 ; LA64-NEXT:    ret
   %1 = and i64 %a, 1048576
   %2 = icmp eq i64 %1, 0
@@ -699,13 +693,10 @@ define i64 @bit_31_z_select_i64(i64 %a, i64 %b, i64 %c) {
 ;
 ; LA64-LABEL: bit_31_z_select_i64:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    lu12i.w $a3, -524288
-; LA64-NEXT:    lu32i.d $a3, 0
-; LA64-NEXT:    and $a0, $a0, $a3
-; LA64-NEXT:    sltui $a0, $a0, 1
-; LA64-NEXT:    masknez $a2, $a2, $a0
-; LA64-NEXT:    maskeqz $a0, $a1, $a0
-; LA64-NEXT:    or $a0, $a0, $a2
+; LA64-NEXT:    bstrpick.d $a0, $a0, 31, 31
+; LA64-NEXT:    masknez $a1, $a1, $a0
+; LA64-NEXT:    maskeqz $a0, $a2, $a0
+; LA64-NEXT:    or $a0, $a0, $a1
 ; LA64-NEXT:    ret
   %1 = and i64 %a, 2147483648
   %2 = icmp eq i64 %1, 0
@@ -754,13 +745,10 @@ define i64 @bit_32_z_select_i64(i64 %a, i64 %b, i64 %c) {
 ;
 ; LA64-LABEL: bit_32_z_select_i64:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    ori $a3, $zero, 0
-; LA64-NEXT:    lu32i.d $a3, 1
-; LA64-NEXT:    and $a0, $a0, $a3
-; LA64-NEXT:    sltui $a0, $a0, 1
-; LA64-NEXT:    masknez $a2, $a2, $a0
-; LA64-NEXT:    maskeqz $a0, $a1, $a0
-; LA64-NEXT:    or $a0, $a0, $a2
+; LA64-NEXT:    bstrpick.d $a0, $a0, 32, 32
+; LA64-NEXT:    masknez $a1, $a1, $a0
+; LA64-NEXT:    maskeqz $a0, $a2, $a0
+; LA64-NEXT:    or $a0, $a0, $a1
 ; LA64-NEXT:    ret
   %1 = and i64 %a, 4294967296
   %2 = icmp eq i64 %1, 0
@@ -809,12 +797,10 @@ define i64 @bit_55_z_select_i64(i64 %a, i64 %b, i64 %c) {
 ;
 ; LA64-LABEL: bit_55_z_select_i64:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    lu52i.d $a3, $zero, 8
-; LA64-NEXT:    and $a0, $a0, $a3
-; LA64-NEXT:    sltui $a0, $a0, 1
-; LA64-NEXT:    masknez $a2, $a2, $a0
-; LA64-NEXT:    maskeqz $a0, $a1, $a0
-; LA64-NEXT:    or $a0, $a0, $a2
+; LA64-NEXT:    bstrpick.d $a0, $a0, 55, 55
+; LA64-NEXT:    masknez $a1, $a1, $a0
+; LA64-NEXT:    maskeqz $a0, $a2, $a0
+; LA64-NEXT:    or $a0, $a0, $a1
 ; LA64-NEXT:    ret
   %1 = and i64 %a, 36028797018963968
   %2 = icmp eq i64 %1, 0
@@ -944,7 +930,7 @@ define void @bit_10_nz_branch_i32(i32 signext %0) {
 ;
 ; LA64-LABEL: bit_10_nz_branch_i32:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    andi $a0, $a0, 1024
+; LA64-NEXT:    bstrpick.d $a0, $a0, 10, 10
 ; LA64-NEXT:    beqz $a0, .LBB38_2
 ; LA64-NEXT:  # %bb.1:
 ; LA64-NEXT:    pcaddu18i $t8, %call36(bar)
@@ -1006,8 +992,8 @@ define void @bit_11_nz_branch_i32(i32 signext %0) {
 ;
 ; LA64-LABEL: bit_11_nz_branch_i32:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    slli.d $a0, $a0, 52
-; LA64-NEXT:    bgez $a0, .LBB40_2
+; LA64-NEXT:    bstrpick.d $a0, $a0, 11, 11
+; LA64-NEXT:    beqz $a0, .LBB40_2
 ; LA64-NEXT:  # %bb.1:
 ; LA64-NEXT:    pcaddu18i $t8, %call36(bar)
 ; LA64-NEXT:    jr $t8
@@ -1068,8 +1054,8 @@ define void @bit_24_nz_branch_i32(i32 signext %0) {
 ;
 ; LA64-LABEL: bit_24_nz_branch_i32:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    slli.d $a0, $a0, 39
-; LA64-NEXT:    bgez $a0, .LBB42_2
+; LA64-NEXT:    bstrpick.d $a0, $a0, 24, 24
+; LA64-NEXT:    beqz $a0, .LBB42_2
 ; LA64-NEXT:  # %bb.1:
 ; LA64-NEXT:    pcaddu18i $t8, %call36(bar)
 ; LA64-NEXT:    jr $t8
@@ -1098,7 +1084,7 @@ define void @bit_31_z_branch_i32(i32 signext %0) {
 ;
 ; LA64-LABEL: bit_31_z_branch_i32:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    bstrins.d $a0, $zero, 30, 0
+; LA64-NEXT:    bstrpick.d $a0, $a0, 63, 31
 ; LA64-NEXT:    bnez $a0, .LBB43_2
 ; LA64-NEXT:  # %bb.1:
 ; LA64-NEXT:    pcaddu18i $t8, %call36(bar)
@@ -1128,7 +1114,7 @@ define void @bit_31_nz_branch_i32(i32 signext %0) {
 ;
 ; LA64-LABEL: bit_31_nz_branch_i32:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    bstrins.d $a0, $zero, 30, 0
+; LA64-NEXT:    bstrpick.d $a0, $a0, 63, 31
 ; LA64-NEXT:    beqz $a0, .LBB44_2
 ; LA64-NEXT:  # %bb.1:
 ; LA64-NEXT:    pcaddu18i $t8, %call36(bar)
@@ -1159,7 +1145,7 @@ define void @bit_10_z_branch_i64(i64 %0) {
 ;
 ; LA64-LABEL: bit_10_z_branch_i64:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    andi $a0, $a0, 1024
+; LA64-NEXT:    bstrpick.d $a0, $a0, 10, 10
 ; LA64-NEXT:    bnez $a0, .LBB45_2
 ; LA64-NEXT:  # %bb.1:
 ; LA64-NEXT:    pcaddu18i $t8, %call36(bar)
@@ -1190,7 +1176,7 @@ define void @bit_10_nz_branch_i64(i64 %0) {
 ;
 ; LA64-LABEL: bit_10_nz_branch_i64:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    andi $a0, $a0, 1024
+; LA64-NEXT:    bstrpick.d $a0, $a0, 10, 10
 ; LA64-NEXT:    beqz $a0, .LBB46_2
 ; LA64-NEXT:  # %bb.1:
 ; LA64-NEXT:    pcaddu18i $t8, %call36(bar)
@@ -1221,8 +1207,8 @@ define void @bit_11_z_branch_i64(i64 %0) {
 ;
 ; LA64-LABEL: bit_11_z_branch_i64:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    slli.d $a0, $a0, 52
-; LA64-NEXT:    bltz $a0, .LBB47_2
+; LA64-NEXT:    bstrpick.d $a0, $a0, 11, 11
+; LA64-NEXT:    bnez $a0, .LBB47_2
 ; LA64-NEXT:  # %bb.1:
 ; LA64-NEXT:    pcaddu18i $t8, %call36(bar)
 ; LA64-NEXT:    jr $t8
@@ -1252,8 +1238,8 @@ define void @bit_11_nz_branch_i64(i64 %0) {
 ;
 ; LA64-LABEL: bit_11_nz_branch_i64:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    slli.d $a0, $a0, 52
-; LA64-NEXT:    bgez $a0, .LBB48_2
+; LA64-NEXT:    bstrpick.d $a0, $a0, 11, 11
+; LA64-NEXT:    beqz $a0, .LBB48_2
 ; LA64-NEXT:  # %bb.1:
 ; LA64-NEXT:    pcaddu18i $t8, %call36(bar)
 ; LA64-NEXT:    jr $t8
@@ -1283,8 +1269,8 @@ define void @bit_24_z_branch_i64(i64 %0) {
 ;
 ; LA64-LABEL: bit_24_z_branch_i64:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    slli.d $a0, $a0, 39
-; LA64-NEXT:    bltz $a0, .LBB49_2
+; LA64-NEXT:    bstrpick.d $a0, $a0, 24, 24
+; LA64-NEXT:    bnez $a0, .LBB49_2
 ; LA64-NEXT:  # %bb.1:
 ; LA64-NEXT:    pcaddu18i $t8, %call36(bar)
 ; LA64-NEXT:    jr $t8
@@ -1314,8 +1300,8 @@ define void @bit_24_nz_branch_i64(i64 %0) {
 ;
 ; LA64-LABEL: bit_24_nz_branch_i64:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    slli.d $a0, $a0, 39
-; LA64-NEXT:    bgez $a0, .LBB50_2
+; LA64-NEXT:    bstrpick.d $a0, $a0, 24, 24
+; LA64-NEXT:    beqz $a0, .LBB50_2
 ; LA64-NEXT:  # %bb.1:
 ; LA64-NEXT:    pcaddu18i $t8, %call36(bar)
 ; LA64-NEXT:    jr $t8
@@ -1344,8 +1330,8 @@ define void @bit_31_z_branch_i64(i64 %0) {
 ;
 ; LA64-LABEL: bit_31_z_branch_i64:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    slli.d $a0, $a0, 32
-; LA64-NEXT:    bltz $a0, .LBB51_2
+; LA64-NEXT:    bstrpick.d $a0, $a0, 31, 31
+; LA64-NEXT:    bnez $a0, .LBB51_2
 ; LA64-NEXT:  # %bb.1:
 ; LA64-NEXT:    pcaddu18i $t8, %call36(bar)
 ; LA64-NEXT:    jr $t8
@@ -1374,8 +1360,8 @@ define void @bit_31_nz_branch_i64(i64 %0) {
 ;
 ; LA64-LABEL: bit_31_nz_branch_i64:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    slli.d $a0, $a0, 32
-; LA64-NEXT:    bgez $a0, .LBB52_2
+; LA64-NEXT:    bstrpick.d $a0, $a0, 31, 31
+; LA64-NEXT:    beqz $a0, .LBB52_2
 ; LA64-NEXT:  # %bb.1:
 ; LA64-NEXT:    pcaddu18i $t8, %call36(bar)
 ; LA64-NEXT:    jr $t8
@@ -1405,8 +1391,8 @@ define void @bit_32_z_branch_i64(i64 %0) {
 ;
 ; LA64-LABEL: bit_32_z_branch_i64:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    slli.d $a0, $a0, 31
-; LA64-NEXT:    bltz $a0, .LBB53_2
+; LA64-NEXT:    bstrpick.d $a0, $a0, 32, 32
+; LA64-NEXT:    bnez $a0, .LBB53_2
 ; LA64-NEXT:  # %bb.1:
 ; LA64-NEXT:    pcaddu18i $t8, %call36(bar)
 ; LA64-NEXT:    jr $t8
@@ -1436,8 +1422,8 @@ define void @bit_32_nz_branch_i64(i64 %0) {
 ;
 ; LA64-LABEL: bit_32_nz_branch_i64:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    slli.d $a0, $a0, 31
-; LA64-NEXT:    bgez $a0, .LBB54_2
+; LA64-NEXT:    bstrpick.d $a0, $a0, 32, 32
+; LA64-NEXT:    beqz $a0, .LBB54_2
 ; LA64-NEXT:  # %bb.1:
 ; LA64-NEXT:    pcaddu18i $t8, %call36(bar)
 ; LA64-NEXT:    jr $t8
@@ -1467,8 +1453,8 @@ define void @bit_62_z_branch_i64(i64 %0) {
 ;
 ; LA64-LABEL: bit_62_z_branch_i64:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    slli.d $a0, $a0, 1
-; LA64-NEXT:    bltz $a0, .LBB55_2
+; LA64-NEXT:    bstrpick.d $a0, $a0, 62, 62
+; LA64-NEXT:    bnez $a0, .LBB55_2
 ; LA64-NEXT:  # %bb.1:
 ; LA64-NEXT:    pcaddu18i $t8, %call36(bar)
 ; LA64-NEXT:    jr $t8
@@ -1498,8 +1484,8 @@ define void @bit_62_nz_branch_i64(i64 %0) {
 ;
 ; LA64-LABEL: bit_62_nz_branch_i64:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    slli.d $a0, $a0, 1
-; LA64-NEXT:    bgez $a0, .LBB56_2
+; LA64-NEXT:    bstrpick.d $a0, $a0, 62, 62
+; LA64-NEXT:    beqz $a0, .LBB56_2
 ; LA64-NEXT:  # %bb.1:
 ; LA64-NEXT:    pcaddu18i $t8, %call36(bar)
 ; LA64-NEXT:    jr $t8

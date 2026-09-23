@@ -8,18 +8,12 @@
 ; the constant materialization saves instructions. Constants that set bits
 ; outside the mask make the comparison constant.
 
-; TODO: A follow-up patch will fold the compare into a bitfield extract.
-; The CHECK lines for shift8_eq, shift16_eq, shift16_wide_eq, shift8_ne,
-; shift8_eq_zero and multi_bit_eq are expected to change. always_false,
-; always_true and low_mask_eq keep their current form.
-
 ; (X & 0xff00) == 0x100 -> bstrpick(X, 15, 8) == 1.
 define i64 @shift8_eq(i64 %x) {
 ; CHECK-LABEL: shift8_eq:
 ; CHECK:       # %bb.0:
 ; CHECK-NEXT:    bstrpick.d $a0, $a0, 15, 8
-; CHECK-NEXT:    slli.d $a0, $a0, 8
-; CHECK-NEXT:    addi.d $a0, $a0, -256
+; CHECK-NEXT:    addi.d $a0, $a0, -1
 ; CHECK-NEXT:    sltui $a0, $a0, 1
 ; CHECK-NEXT:    ret
   %a = and i64 %x, 65280
@@ -32,10 +26,8 @@ define i64 @shift8_eq(i64 %x) {
 define i64 @shift16_eq(i64 %x) {
 ; CHECK-LABEL: shift16_eq:
 ; CHECK:       # %bb.0:
-; CHECK-NEXT:    lu12i.w $a1, 4080
-; CHECK-NEXT:    and $a0, $a0, $a1
-; CHECK-NEXT:    lu12i.w $a1, 16
-; CHECK-NEXT:    xor $a0, $a0, $a1
+; CHECK-NEXT:    bstrpick.d $a0, $a0, 23, 16
+; CHECK-NEXT:    addi.d $a0, $a0, -1
 ; CHECK-NEXT:    sltui $a0, $a0, 1
 ; CHECK-NEXT:    ret
   %a = and i64 %x, 16711680
@@ -48,10 +40,9 @@ define i64 @shift16_eq(i64 %x) {
 define i64 @shift16_wide_eq(i64 %x) {
 ; CHECK-LABEL: shift16_wide_eq:
 ; CHECK:       # %bb.0:
-; CHECK-NEXT:    lu12i.w $a1, -16
-; CHECK-NEXT:    lu32i.d $a1, 0
-; CHECK-NEXT:    and $a0, $a0, $a1
-; CHECK-NEXT:    lu12i.w $a1, 74560
+; CHECK-NEXT:    bstrpick.d $a0, $a0, 31, 16
+; CHECK-NEXT:    lu12i.w $a1, 1
+; CHECK-NEXT:    ori $a1, $a1, 564
 ; CHECK-NEXT:    xor $a0, $a0, $a1
 ; CHECK-NEXT:    sltui $a0, $a0, 1
 ; CHECK-NEXT:    ret
@@ -66,8 +57,7 @@ define i64 @shift8_ne(i64 %x) {
 ; CHECK-LABEL: shift8_ne:
 ; CHECK:       # %bb.0:
 ; CHECK-NEXT:    bstrpick.d $a0, $a0, 15, 8
-; CHECK-NEXT:    slli.d $a0, $a0, 8
-; CHECK-NEXT:    addi.d $a0, $a0, -256
+; CHECK-NEXT:    addi.d $a0, $a0, -1
 ; CHECK-NEXT:    sltu $a0, $zero, $a0
 ; CHECK-NEXT:    ret
   %a = and i64 %x, 65280
@@ -80,10 +70,7 @@ define i64 @shift8_ne(i64 %x) {
 define i64 @always_false(i64 %x) {
 ; CHECK-LABEL: always_false:
 ; CHECK:       # %bb.0:
-; CHECK-NEXT:    bstrpick.d $a0, $a0, 15, 8
-; CHECK-NEXT:    slli.d $a0, $a0, 8
-; CHECK-NEXT:    addi.d $a0, $a0, -1
-; CHECK-NEXT:    sltui $a0, $a0, 1
+; CHECK-NEXT:    move $a0, $zero
 ; CHECK-NEXT:    ret
   %a = and i64 %x, 65280
   %c = icmp eq i64 %a, 1
@@ -94,10 +81,7 @@ define i64 @always_false(i64 %x) {
 define i64 @always_true(i64 %x) {
 ; CHECK-LABEL: always_true:
 ; CHECK:       # %bb.0:
-; CHECK-NEXT:    bstrpick.d $a0, $a0, 15, 8
-; CHECK-NEXT:    slli.d $a0, $a0, 8
-; CHECK-NEXT:    addi.d $a0, $a0, -1
-; CHECK-NEXT:    sltu $a0, $zero, $a0
+; CHECK-NEXT:    ori $a0, $zero, 1
 ; CHECK-NEXT:    ret
   %a = and i64 %x, 65280
   %c = icmp ne i64 %a, 1
@@ -110,7 +94,6 @@ define i64 @shift8_eq_zero(i64 %x) {
 ; CHECK-LABEL: shift8_eq_zero:
 ; CHECK:       # %bb.0:
 ; CHECK-NEXT:    bstrpick.d $a0, $a0, 15, 8
-; CHECK-NEXT:    slli.d $a0, $a0, 8
 ; CHECK-NEXT:    sltui $a0, $a0, 1
 ; CHECK-NEXT:    ret
   %a = and i64 %x, 65280
@@ -138,9 +121,8 @@ define i64 @multi_bit_eq(i64 %x) {
 ; CHECK-LABEL: multi_bit_eq:
 ; CHECK:       # %bb.0:
 ; CHECK-NEXT:    bstrpick.d $a0, $a0, 23, 8
-; CHECK-NEXT:    slli.d $a0, $a0, 8
-; CHECK-NEXT:    lu12i.w $a1, 273
-; CHECK-NEXT:    ori $a1, $a1, 256
+; CHECK-NEXT:    lu12i.w $a1, 1
+; CHECK-NEXT:    ori $a1, $a1, 273
 ; CHECK-NEXT:    xor $a0, $a0, $a1
 ; CHECK-NEXT:    sltui $a0, $a0, 1
 ; CHECK-NEXT:    ret
