@@ -535,8 +535,9 @@ LoongArchTargetLowering::LoongArchTargetLowering(const TargetMachine &TM,
   // suffices. Enable combines that can turn
   //   select cond, binop(X, Y), X   ->  binop X, (select cond, Y, 0)
   //   select cond, X, binop(X, Y)   ->  binop X, (select cond, 0, Y)
-  // for binop in {add, or, xor, sub}, replacing the 3-insn select (plus
-  // the original binop) with a single mask instruction plus the binop.
+  // for binop in {add, or, xor, sub, shl, sra, srl}, replacing the 3-insn
+  // select (plus the original binop) with a single mask instruction plus the
+  // binop.
   // performSELECTCombine only runs on the mask-based select path, so it
   // re-checks has32S itself; performSETCCSelectCombine applies to the
   // compare rewrite regardless of how the select is later lowered.
@@ -8458,13 +8459,13 @@ static std::pair<SDValue, EVT> stripSignExtendInReg(SDValue V) {
 // `binop(X, Y) == binop(Y, X)` and the identity element (0) works on
 // either side.
 //
-// For `sub`, the operation is NOT commutative: `sub(X, Y) != sub(Y, X)`.
-// Only `sub(X, Y)` (i.e. \p X is the *minuend*, the first operand) can be
-// rewritten using the identity `X - 0 == X`. If \p X were the *subtrahend*
-// (second operand, i.e. the pattern is actually `sub(Y, X)`), there is no
-// way to express `cond ? (Y - X) : X` (or the symmetric case) as
-// `X op (select ...)` without introducing an extra negation, so that case
-// must be rejected instead of "optimized" into worse code.
+// For non-commutative operations (sub and the shifts), \p X must be the first
+// operand, which is the one the identity rewrite applies to:
+// `X - 0 == X` and `X << 0 == X`. If \p X were the second operand, the pattern
+// is actually `binop(Y, X)` and there is no way to express
+// `cond ? binop(Y, X) : X` as `X op (select ...)` without introducing an extra
+// negation (sub) or a non-identity shift (shifts), so that case must be
+// rejected instead of "optimized" into worse code.
 static std::tuple<unsigned, SDValue, EVT>
 matchBinOpWithSharedOperand(SDValue BinV, SDValue X) {
   auto [Inner, ExtVT] = stripSignExtendInReg(BinV);
@@ -8480,7 +8481,10 @@ matchBinOpWithSharedOperand(SDValue BinV, SDValue X) {
       return {Opc, Inner.getOperand(0), ExtVT};
     return {0, SDValue(), EVT()};
   case ISD::SUB:
-    // Only accept X as the minuend (first operand); see comment above.
+  case ISD::SHL:
+  case ISD::SRA:
+  case ISD::SRL:
+    // Only accept X as the first operand; see comment above.
     if (Inner.getOperand(0) == X)
       return {Opc, Inner.getOperand(1), ExtVT};
     return {0, SDValue(), EVT()};
@@ -8492,12 +8496,12 @@ matchBinOpWithSharedOperand(SDValue BinV, SDValue X) {
 // Try to combine:
 //   select cond, binop(X, Y), X  -> binop X, (select cond, Y, 0)
 //   select cond, X, binop(X, Y)  -> binop X, (select cond, 0, Y)
-// for binop in {add, or, xor, sub}, where 0 is the identity element of the
-// respective operation, additionally handling the common legalized form
-// where the binop result is wrapped in a `sign_extend_inreg` (as happens
-// for sub-GRLen types such as i32 on a 64-bit GRLen target). See
+// for binop in {add, or, xor, sub, shl, sra, srl}, where 0 is the identity
+// element of the respective operation, additionally handling the common
+// legalized form where the binop result is wrapped in a `sign_extend_inreg`
+// (as happens for sub-GRLen types such as i32 on a 64-bit GRLen target). See
 // matchBinOpWithSharedOperand() for the restrictions applied to
-// non-commutative operations (currently only `sub`).
+// non-commutative operations.
 static SDValue performSELECTCombine(SDNode *N, SelectionDAG &DAG,
                                     TargetLowering::DAGCombinerInfo &DCI,
                                     const LoongArchSubtarget &Subtarget) {

@@ -7,19 +7,12 @@
 ; amount be selected. Shifts are not commutative, so the shared operand must be
 ; the shifted value (first operand), not the shift amount.
 
-; TODO: A follow-up patch will add shl/sra/srl to the select-of-binop fold.
-; The CHECK lines for shl_lhs_true, sra_lhs_true, srl_lhs_true and
-; shl_lhs_false are expected to change. shl_rhs_noopt and shl_i32_noopt
-; keep their current form.
-
 define i64 @shl_lhs_true(i64 %a, i64 %b, i32 signext %c, i32 signext %d) nounwind {
 ; CHECK-LABEL: shl_lhs_true:
 ; CHECK:       # %bb.0: # %entry
-; CHECK-NEXT:    sll.d $a1, $a0, $a1
 ; CHECK-NEXT:    slt $a2, $a2, $a3
 ; CHECK-NEXT:    maskeqz $a1, $a1, $a2
-; CHECK-NEXT:    masknez $a0, $a0, $a2
-; CHECK-NEXT:    or $a0, $a1, $a0
+; CHECK-NEXT:    sll.d $a0, $a0, $a1
 ; CHECK-NEXT:    ret
 entry:
   %0 = shl i64 %a, %b
@@ -31,11 +24,9 @@ entry:
 define i64 @sra_lhs_true(i64 %a, i64 %b, i32 signext %c, i32 signext %d) nounwind {
 ; CHECK-LABEL: sra_lhs_true:
 ; CHECK:       # %bb.0: # %entry
-; CHECK-NEXT:    sra.d $a1, $a0, $a1
 ; CHECK-NEXT:    slt $a2, $a2, $a3
 ; CHECK-NEXT:    maskeqz $a1, $a1, $a2
-; CHECK-NEXT:    masknez $a0, $a0, $a2
-; CHECK-NEXT:    or $a0, $a1, $a0
+; CHECK-NEXT:    sra.d $a0, $a0, $a1
 ; CHECK-NEXT:    ret
 entry:
   %0 = ashr i64 %a, %b
@@ -47,11 +38,9 @@ entry:
 define i64 @srl_lhs_true(i64 %a, i64 %b, i32 signext %c, i32 signext %d) nounwind {
 ; CHECK-LABEL: srl_lhs_true:
 ; CHECK:       # %bb.0: # %entry
-; CHECK-NEXT:    srl.d $a1, $a0, $a1
 ; CHECK-NEXT:    slt $a2, $a2, $a3
 ; CHECK-NEXT:    maskeqz $a1, $a1, $a2
-; CHECK-NEXT:    masknez $a0, $a0, $a2
-; CHECK-NEXT:    or $a0, $a1, $a0
+; CHECK-NEXT:    srl.d $a0, $a0, $a1
 ; CHECK-NEXT:    ret
 entry:
   %0 = lshr i64 %a, %b
@@ -65,11 +54,9 @@ entry:
 define i64 @shl_lhs_false(i64 %a, i64 %b, i32 signext %c, i32 signext %d) nounwind {
 ; CHECK-LABEL: shl_lhs_false:
 ; CHECK:       # %bb.0: # %entry
-; CHECK-NEXT:    sll.d $a1, $a0, $a1
 ; CHECK-NEXT:    slt $a2, $a2, $a3
 ; CHECK-NEXT:    masknez $a1, $a1, $a2
-; CHECK-NEXT:    maskeqz $a0, $a0, $a2
-; CHECK-NEXT:    or $a0, $a0, $a1
+; CHECK-NEXT:    sll.d $a0, $a0, $a1
 ; CHECK-NEXT:    ret
 entry:
   %0 = shl i64 %a, %b
