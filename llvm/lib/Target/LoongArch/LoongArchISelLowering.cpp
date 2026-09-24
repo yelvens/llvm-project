@@ -8715,6 +8715,19 @@ static bool combine_CC(SDValue &LHS, SDValue &RHS, SDValue &CC, const SDLoc &DL,
     return true;
   }
 
+  // Fold ((xor X, Y), 0, eq/ne) -> (X, Y, eq/ne) when both operands are
+  // registers. The xor is then redundant: a branch or select_cc compares the
+  // two registers directly instead of materializing the xor. Constant xors
+  // are already folded by the generic combiner.
+  if (isNullConstant(RHS) && LHS.getOpcode() == ISD::XOR &&
+      LHS.getValueType() == Subtarget.getGRLenVT() &&
+      !isa<ConstantSDNode>(LHS.getOperand(0)) &&
+      !isa<ConstantSDNode>(LHS.getOperand(1))) {
+    RHS = LHS.getOperand(1);
+    LHS = LHS.getOperand(0);
+    return true;
+  }
+
   // Fold ((srl (and X, 1<<C), C), 0, eq/ne) -> ((shl X, GRLen-1-C), 0, ge/lt)
   if (isNullConstant(RHS) && LHS.getOpcode() == ISD::SRL && LHS.hasOneUse() &&
       LHS.getOperand(1).getOpcode() == ISD::Constant) {

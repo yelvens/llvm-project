@@ -5,10 +5,6 @@
 ; as comparing X and Y. Folding the xor away lets the branch compare the two
 ; registers directly instead of materializing the xor.
 
-; TODO: A follow-up patch will fold the xor into a register compare. The
-; CHECK lines for br_xor_eq0, br_xor_ne0 and br_xor_eq0_other_use are
-; expected to change. br_xor_ne1_noopt keeps its current form.
-
 declare void @foo()
 declare void @bar()
 
@@ -19,8 +15,7 @@ define void @br_xor_eq0(i64 %x, i64 %y) {
 ; CHECK-NEXT:    .cfi_def_cfa_offset 16
 ; CHECK-NEXT:    st.d $ra, $sp, 8 # 8-byte Folded Spill
 ; CHECK-NEXT:    .cfi_offset 1, -8
-; CHECK-NEXT:    xor $a0, $a0, $a1
-; CHECK-NEXT:    beqz $a0, .LBB0_2
+; CHECK-NEXT:    beq $a0, $a1, .LBB0_2
 ; CHECK-NEXT:  # %bb.1: # %f
 ; CHECK-NEXT:    pcaddu18i $ra, %call36(bar)
 ; CHECK-NEXT:    jirl $ra, $ra, 0
@@ -50,8 +45,7 @@ define void @br_xor_ne0(i64 %x, i64 %y) {
 ; CHECK-NEXT:    .cfi_def_cfa_offset 16
 ; CHECK-NEXT:    st.d $ra, $sp, 8 # 8-byte Folded Spill
 ; CHECK-NEXT:    .cfi_offset 1, -8
-; CHECK-NEXT:    xor $a0, $a0, $a1
-; CHECK-NEXT:    beqz $a0, .LBB1_2
+; CHECK-NEXT:    beq $a0, $a1, .LBB1_2
 ; CHECK-NEXT:  # %bb.1: # %t
 ; CHECK-NEXT:    pcaddu18i $ra, %call36(foo)
 ; CHECK-NEXT:    jirl $ra, $ra, 0
@@ -79,12 +73,12 @@ f:
 define i64 @br_xor_eq0_other_use(i64 %x, i64 %y) {
 ; CHECK-LABEL: br_xor_eq0_other_use:
 ; CHECK:       # %bb.0:
-; CHECK-NEXT:    xor $a0, $a0, $a1
-; CHECK-NEXT:    beqz $a0, .LBB2_2
+; CHECK-NEXT:    beq $a0, $a1, .LBB2_2
 ; CHECK-NEXT:  # %bb.1: # %f
 ; CHECK-NEXT:    ori $a0, $zero, 1
 ; CHECK-NEXT:    ret
 ; CHECK-NEXT:  .LBB2_2: # %t
+; CHECK-NEXT:    xor $a0, $a0, $a1
 ; CHECK-NEXT:    ret
   %a = xor i64 %x, %y
   %c = icmp eq i64 %a, 0

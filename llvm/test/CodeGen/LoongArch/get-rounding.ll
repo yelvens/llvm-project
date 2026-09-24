@@ -37,8 +37,7 @@ define i1 @test_get_rounding_sideeffect() nounwind {
 ; LA32-NEXT:    nor $a1, $a0, $zero
 ; LA32-NEXT:    srli.w $a1, $a1, 1
 ; LA32-NEXT:    andi $a1, $a1, 1
-; LA32-NEXT:    xor $a0, $a0, $a1
-; LA32-NEXT:    beq $a0, $zero, .LBB1_2
+; LA32-NEXT:    beq $a0, $a1, .LBB1_2
 ; LA32-NEXT:  # %bb.1:
 ; LA32-NEXT:    move $a0, $zero
 ; LA32-NEXT:    b .LBB1_3
