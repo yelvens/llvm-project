@@ -7333,6 +7333,15 @@ static SDValue performSRACombine(SDNode *N, SelectionDAG &DAG,
 
   SDValue N0 = N->getOperand(0);
 
+  // Fold (sra (sext_inreg X, i32), C) -> SRA_W(X, C) for C < 32. srai.w
+  // shifts the low 32 bits and sign-extends the result, which is exactly the
+  // sign-extended i32 input shifted right, so the addi.w that materializes
+  // the sign extension is unnecessary.
+  if (N0.getOpcode() == ISD::SIGN_EXTEND_INREG && ShAmt < 32 &&
+      cast<VTSDNode>(N0.getOperand(1))->getVT() == MVT::i32)
+    return DAG.getNode(LoongArchISD::SRA_W, SDLoc(N), VT, N0.getOperand(0),
+                       N->getOperand(1));
+
   if (ShAmt > 32 || VT != MVT::i64)
     return SDValue();
 

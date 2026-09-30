@@ -142,8 +142,7 @@ define i32 @ashr_i32_3(i32 %x) {
 ;
 ; LA64-LABEL: ashr_i32_3:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    addi.w $a0, $a0, 0
-; LA64-NEXT:    srai.d $a0, $a0, 3
+; LA64-NEXT:    srai.w $a0, $a0, 3
 ; LA64-NEXT:    ret
   %ashr = ashr i32 %x, 3
   ret i32 %ashr

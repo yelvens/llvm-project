@@ -1669,6 +1669,7 @@ let Predicates = [IsLA64] in {
 def : PatGprGpr<shiftopw<loongarch_sll_w>, SLL_W>;
 def : PatGprGpr<shiftopw<loongarch_sra_w>, SRA_W>;
 def : PatGprGpr<shiftopw<loongarch_srl_w>, SRL_W>;
+def : PatGprImm<loongarch_sra_w, SRAI_W, uimm5>;
 def : PatGprGpr<shiftop<shl>, SLL_D>;
 def : PatGprGpr<shiftop<sra>, SRA_D>;
 def : PatGprGpr<shiftop<srl>, SRL_D>;
