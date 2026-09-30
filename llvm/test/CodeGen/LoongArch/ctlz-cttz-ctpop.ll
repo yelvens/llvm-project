@@ -1040,11 +1040,6 @@ define i64 @test_not_cttz_i64(i64 %a) nounwind {
   ret i64 %tmp
 }
 
-; TODO: ctlz with the zero-undef flag on LA64 is type-promoted to a 64-bit
-; clz.d on a value shifted into the top half. clz.w already returns 32 for a
-; zero input, which is a valid result for the undef case, so this should be
-; a single clz.w. Expected to change when the custom legalization handles
-; CTLZ_ZERO_UNDEF.
 define i32 @test_ctlz_i32_zero_undef(i32 %a) nounwind {
 ; LA32R-LABEL: test_ctlz_i32_zero_undef:
 ; LA32R:       # %bb.0:
@@ -1087,15 +1082,12 @@ define i32 @test_ctlz_i32_zero_undef(i32 %a) nounwind {
 ;
 ; LA64-LABEL: test_ctlz_i32_zero_undef:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    slli.d $a0, $a0, 32
-; LA64-NEXT:    clz.d $a0, $a0
+; LA64-NEXT:    clz.w $a0, $a0
 ; LA64-NEXT:    ret
   %tmp = call i32 @llvm.ctlz.i32(i32 %a, i1 true)
   ret i32 %tmp
 }
 
-; TODO: See test_ctlz_i32_zero_undef. cttz with the zero-undef flag should
-; select ctz.w like the non-undef form does.
 define i32 @test_cttz_i32_zero_undef(i32 %a) nounwind {
 ; LA32R-LABEL: test_cttz_i32_zero_undef:
 ; LA32R:       # %bb.0:
@@ -1119,7 +1111,7 @@ define i32 @test_cttz_i32_zero_undef(i32 %a) nounwind {
 ;
 ; LA64-LABEL: test_cttz_i32_zero_undef:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    ctz.d $a0, $a0
+; LA64-NEXT:    ctz.w $a0, $a0
 ; LA64-NEXT:    ret
   %tmp = call i32 @llvm.cttz.i32(i32 %a, i1 true)
   ret i32 %tmp

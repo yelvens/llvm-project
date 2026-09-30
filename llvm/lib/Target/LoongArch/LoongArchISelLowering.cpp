@@ -189,6 +189,11 @@ LoongArchTargetLowering::LoongArchTargetLowering(const TargetMachine &TM,
     setOperationAction(ISD::ROTL, MVT::i32, Custom);
     setOperationAction(ISD::CTTZ, MVT::i32, Custom);
     setOperationAction(ISD::CTLZ, MVT::i32, Custom);
+    // clz.w/ctz.w return the operand width for a zero input, which is a valid
+    // result for the zero-undef forms, so legalize them the same way instead
+    // of letting the type legalizer promote them to the 64-bit operations.
+    setOperationAction(ISD::CTTZ_ZERO_POISON, MVT::i32, Custom);
+    setOperationAction(ISD::CTLZ_ZERO_POISON, MVT::i32, Custom);
     setOperationAction(ISD::EH_DWARF_CFA, MVT::i32, Custom);
     setOperationAction(ISD::READ_REGISTER, MVT::i32, Custom);
     setOperationAction(ISD::WRITE_REGISTER, MVT::i32, Custom);
@@ -5726,8 +5731,10 @@ static unsigned getLoongArchWOpcode(unsigned Opcode) {
   case ISD::ROTR:
     return LoongArchISD::ROTR_W;
   case ISD::CTTZ:
+  case ISD::CTTZ_ZERO_POISON:
     return LoongArchISD::CTZ_W;
   case ISD::CTLZ:
+  case ISD::CTLZ_ZERO_POISON:
     return LoongArchISD::CLZ_W;
   }
 }
@@ -6112,7 +6119,9 @@ void LoongArchTargetLowering::ReplaceNodeResults(
     break;
   }
   case ISD::CTLZ:
-  case ISD::CTTZ: {
+  case ISD::CTTZ:
+  case ISD::CTLZ_ZERO_POISON:
+  case ISD::CTTZ_ZERO_POISON: {
     assert(VT == MVT::i32 && Subtarget.is64Bit() &&
            "Unexpected custom legalisation");
     Results.push_back(customLegalizeToWOp(N, DAG, 1));
