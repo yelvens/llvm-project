@@ -8484,6 +8484,48 @@ static SDValue performSETCCCombine(SDNode *N, SelectionDAG &DAG,
                                      SDLoc(N), DAG, Subtarget))
       return V;
 
+  // Fold (shl V, C) ==/!= 0 -> V ==/!= 0 when V is known to have no bits at or
+  // above BitWidth - C. In that case no set bit of V can be shifted out, so
+  // the shifted value is zero exactly when V is. This drops the shift.
+  if ((CC == ISD::SETEQ || CC == ISD::SETNE) &&
+      isNullConstant(N->getOperand(1)) &&
+      N->getOperand(0).getOpcode() == ISD::SHL) {
+    SDValue V = N->getOperand(0).getOperand(0);
+    auto *ShC = dyn_cast<ConstantSDNode>(N->getOperand(0).getOperand(1));
+    unsigned BW = V.getValueSizeInBits();
+    if (ShC && ShC->getZExtValue() > 0 && ShC->getZExtValue() < BW &&
+        DAG.MaskedValueIsZero(V,
+                              APInt::getHighBitsSet(BW, ShC->getZExtValue())))
+      return DAG.getSetCC(SDLoc(N), N->getValueType(0), V, N->getOperand(1),
+                          CC);
+  }
+
+  // Match the form produced for source-level (X & M) == M before the generic
+  // equality pattern introduces a machine XOR. Canonicalizing it to
+  // (M & ~X) == 0 exposes the existing ANDN and SLTUI patterns.
+  if (DAG.getMachineFunction().getTarget().getOptLevel() ==
+          CodeGenOptLevel::Aggressive &&
+      CC == ISD::SETEQ) {
+    SDValue SetCCOps[] = {N->getOperand(0), N->getOperand(1)};
+    for (unsigned AndIdx = 0; AndIdx != 2; ++AndIdx) {
+      SDValue And = SetCCOps[AndIdx];
+      SDValue Mask = SetCCOps[1 - AndIdx];
+      if (And.getOpcode() != ISD::AND || !And.hasOneUse())
+        continue;
+      for (unsigned MaskIdx = 0; MaskIdx != 2; ++MaskIdx) {
+        if (And.getOperand(MaskIdx) != Mask)
+          continue;
+        SDLoc DL(N);
+        EVT VT = And.getValueType();
+        SDValue X = And.getOperand(1 - MaskIdx);
+        SDValue AndN =
+            DAG.getNode(ISD::AND, DL, VT, Mask, DAG.getNOT(DL, X, VT));
+        return DAG.getSetCC(DL, N->getValueType(0), AndN,
+                            DAG.getConstant(0, DL, VT), ISD::SETEQ);
+      }
+    }
+  }
+
   SDNode *AndNode = N->getOperand(0).getNode();
   if (AndNode->getOpcode() != ISD::AND)
     return SDValue();
@@ -8741,6 +8783,27 @@ static SDValue combineSelectNegate(SDNode *N, SelectionDAG &DAG,
                      DAG.getFreeze(FalseV));
 }
 
+// Replace a select condition of the form (shl V, C) with V when no set bit of
+// V can be shifted out of the value, i.e. V has no bits at or above
+// BitWidth - C. The select only tests the condition for being nonzero, and
+// (V << C) != 0 exactly when V != 0 under those circumstances.
+static SDValue combineSelectShiftedCond(SDNode *N, SelectionDAG &DAG) {
+  SDValue Cond = N->getOperand(0);
+  if (Cond.getOpcode() != ISD::SHL)
+    return SDValue();
+
+  SDValue V = Cond.getOperand(0);
+  auto *ShC = dyn_cast<ConstantSDNode>(Cond.getOperand(1));
+  unsigned BW = V.getValueSizeInBits();
+  if (!ShC || ShC->getZExtValue() == 0 || ShC->getZExtValue() >= BW ||
+      !DAG.MaskedValueIsZero(V,
+                             APInt::getHighBitsSet(BW, ShC->getZExtValue())))
+    return SDValue();
+
+  return DAG.getSelect(SDLoc(N), N->getValueType(0), V, N->getOperand(1),
+                       N->getOperand(2));
+}
+
 // Try to combine:
 //   select cond, binop(X, Y), X  -> binop X, (select cond, Y, 0)
 //   select cond, X, binop(X, Y)  -> binop X, (select cond, 0, Y)
@@ -8852,6 +8915,22 @@ static bool combine_CC(SDValue &LHS, SDValue &RHS, SDValue &CC, const SDLoc &DL,
 
   if (!ISD::isIntEqualitySetCC(CCVal))
     return false;
+
+  // Fold (shl V, C) ==/!= 0 -> V ==/!= 0 when V has no bits at or above
+  // BitWidth - C, so no set bit can be shifted out. This drops the shift from
+  // the condition; the select case reaches here after performSETCCSelectCombine
+  // has turned the compare into a raw mask.
+  if (isNullConstant(RHS) && LHS.getOpcode() == ISD::SHL) {
+    SDValue V = LHS.getOperand(0);
+    auto *ShC = dyn_cast<ConstantSDNode>(LHS.getOperand(1));
+    unsigned BW = V.getValueSizeInBits();
+    if (ShC && ShC->getZExtValue() > 0 && ShC->getZExtValue() < BW &&
+        DAG.MaskedValueIsZero(V,
+                              APInt::getHighBitsSet(BW, ShC->getZExtValue()))) {
+      LHS = V;
+      return true;
+    }
+  }
 
   // Fold ((setlt X, Y), 0, ne) -> (X, Y, lt)
   // Sometimes the setcc is introduced after br_cc/select_cc has been formed.
@@ -10652,6 +10731,8 @@ SDValue LoongArchTargetLowering::PerformDAGCombine(SDNode *N,
     if (SDValue V = foldSelectOfCTTZOrCTLZ(N, DAG))
       return V;
     if (SDValue V = combineSelectNegate(N, DAG, Subtarget))
+      return V;
+    if (SDValue V = combineSelectShiftedCond(N, DAG))
       return V;
     if (SDValue V = performSETCCSelectCombine(N, DAG, Subtarget))
       return V;
