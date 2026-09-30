@@ -8593,6 +8593,75 @@ matchBinOpWithSharedOperand(SDValue BinV, SDValue X) {
   }
 }
 
+// This tries to get rid of `select` and `icmp` that are used to handle
+// targets that do not support `cttz(0)`/`ctlz(0)`. clz.w/clz.d and
+// ctz.w/ctz.d return the operand width for a zero input, and masking that with
+// BitWidth - 1 turns it into zero, so:
+//   (x == 0) ? 0 : cttz(x)  ->  cttz(x) & (BitWidth - 1)
+//   (x != 0) ? cttz(x) : 0  ->  cttz(x) & (BitWidth - 1)
+// and the same for ctlz. This mirrors RISC-V's foldSelectOfCTTZOrCTLZ.
+static SDValue foldSelectOfCTTZOrCTLZ(SDNode *N, SelectionDAG &DAG) {
+  SDValue Cond = N->getOperand(0);
+
+  // This represents either a CTTZ or CTLZ instruction.
+  SDValue CountZeroes;
+  SDValue ValOnZero;
+
+  if (Cond.getOpcode() != ISD::SETCC)
+    return SDValue();
+
+  if (!isNullConstant(Cond->getOperand(1)))
+    return SDValue();
+
+  ISD::CondCode CCVal = cast<CondCodeSDNode>(Cond->getOperand(2))->get();
+  if (CCVal == ISD::CondCode::SETEQ) {
+    CountZeroes = N->getOperand(2);
+    ValOnZero = N->getOperand(1);
+  } else if (CCVal == ISD::CondCode::SETNE) {
+    CountZeroes = N->getOperand(1);
+    ValOnZero = N->getOperand(2);
+  } else {
+    return SDValue();
+  }
+
+  if (CountZeroes.getOpcode() == ISD::TRUNCATE ||
+      CountZeroes.getOpcode() == ISD::ZERO_EXTEND)
+    CountZeroes = CountZeroes.getOperand(0);
+
+  if (CountZeroes.getOpcode() != ISD::CTTZ &&
+      CountZeroes.getOpcode() != ISD::CTTZ_ZERO_POISON &&
+      CountZeroes.getOpcode() != ISD::CTLZ &&
+      CountZeroes.getOpcode() != ISD::CTLZ_ZERO_POISON)
+    return SDValue();
+
+  if (!isNullConstant(ValOnZero))
+    return SDValue();
+
+  SDValue CountZeroesArgument = CountZeroes->getOperand(0);
+  if (Cond->getOperand(0) != CountZeroesArgument)
+    return SDValue();
+
+  unsigned BitWidth = CountZeroes.getValueSizeInBits();
+  if (!isPowerOf2_32(BitWidth))
+    return SDValue();
+
+  if (CountZeroes.getOpcode() == ISD::CTTZ_ZERO_POISON) {
+    CountZeroes = DAG.getNode(ISD::CTTZ, SDLoc(CountZeroes),
+                              CountZeroes.getValueType(), CountZeroesArgument);
+  } else if (CountZeroes.getOpcode() == ISD::CTLZ_ZERO_POISON) {
+    CountZeroes = DAG.getNode(ISD::CTLZ, SDLoc(CountZeroes),
+                              CountZeroes.getValueType(), CountZeroesArgument);
+  }
+
+  SDValue BitWidthMinusOne =
+      DAG.getConstant(BitWidth - 1, SDLoc(N), CountZeroes.getValueType());
+
+  SDValue AndNode =
+      DAG.getNode(ISD::AND, SDLoc(N), CountZeroes.getValueType(), CountZeroes,
+                  BitWidthMinusOne);
+  return DAG.getZExtOrTrunc(AndNode, SDLoc(N), N->getValueType(0));
+}
+
 // Try to combine:
 //   select cond, binop(X, Y), X  -> binop X, (select cond, Y, 0)
 //   select cond, X, binop(X, Y)  -> binop X, (select cond, 0, Y)
@@ -8605,6 +8674,11 @@ matchBinOpWithSharedOperand(SDValue BinV, SDValue X) {
 static SDValue performSELECTCombine(SDNode *N, SelectionDAG &DAG,
                                     TargetLowering::DAGCombinerInfo &DCI,
                                     const LoongArchSubtarget &Subtarget) {
+  // Turn (x == 0) ? 0 : cttz/ctlz(x) into an AND of the count with the width
+  // minus one. This is valid on every LoongArch target.
+  if (SDValue Folded = foldSelectOfCTTZOrCTLZ(N, DAG))
+    return Folded;
+
   if (DCI.isBeforeLegalizeOps())
     return SDValue();
 
