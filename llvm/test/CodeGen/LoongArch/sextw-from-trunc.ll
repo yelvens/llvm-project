@@ -133,3 +133,52 @@ define i64 @r6(i64 %a, i64 %b, i64 %c) {
   %r = xor i64 %s1, %s2
   ret i64 %r
 }
+
+; A sign-extended i32 value shifted right by a constant can also use the
+; 32-bit shift, since srai.w sign-extends its result. This currently selects
+; as addi.w + srai.d.
+;
+; TODO: A follow-up patch will use the 32-bit srai.w for these constant
+; shifts, since srai.w sign-extends its result. The CHECK lines below are
+; expected to change.
+
+define i64 @sra_trunc_sext_const(i64 %x) {
+; CHECK-LABEL: sra_trunc_sext_const:
+; CHECK:       # %bb.0:
+; CHECK-NEXT:    addi.w $a0, $a0, 0
+; CHECK-NEXT:    srai.d $a0, $a0, 5
+; CHECK-NEXT:    ret
+  %t = trunc i64 %x to i32
+  %s = sext i32 %t to i64
+  %r = ashr i64 %s, 5
+  ret i64 %r
+}
+
+define i64 @sra_trunc_sext_31(i64 %x) {
+; CHECK-LABEL: sra_trunc_sext_31:
+; CHECK:       # %bb.0:
+; CHECK-NEXT:    addi.w $a0, $a0, 0
+; CHECK-NEXT:    srai.d $a0, $a0, 31
+; CHECK-NEXT:    ret
+  %t = trunc i64 %x to i32
+  %s = sext i32 %t to i64
+  %r = ashr i64 %s, 31
+  ret i64 %r
+}
+
+; The associated abs idiom: (x ^ (x >> 31)) - (x >> 31).
+define i64 @abs_via_sra(i64 %x) {
+; CHECK-LABEL: abs_via_sra:
+; CHECK:       # %bb.0:
+; CHECK-NEXT:    addi.w $a0, $a0, 0
+; CHECK-NEXT:    srai.d $a1, $a0, 31
+; CHECK-NEXT:    xor $a0, $a0, $a1
+; CHECK-NEXT:    sub.d $a0, $a0, $a1
+; CHECK-NEXT:    ret
+  %t = trunc i64 %x to i32
+  %s = sext i32 %t to i64
+  %sign = ashr i64 %s, 31
+  %xor = xor i64 %s, %sign
+  %r = sub i64 %xor, %sign
+  ret i64 %r
+}
