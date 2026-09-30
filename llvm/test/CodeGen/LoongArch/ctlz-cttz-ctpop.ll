@@ -1039,3 +1039,88 @@ define i64 @test_not_cttz_i64(i64 %a) nounwind {
   %tmp = call i64 @llvm.cttz.i64(i64 %neg, i1 false)
   ret i64 %tmp
 }
+
+; TODO: ctlz with the zero-undef flag on LA64 is type-promoted to a 64-bit
+; clz.d on a value shifted into the top half. clz.w already returns 32 for a
+; zero input, which is a valid result for the undef case, so this should be
+; a single clz.w. Expected to change when the custom legalization handles
+; CTLZ_ZERO_UNDEF.
+define i32 @test_ctlz_i32_zero_undef(i32 %a) nounwind {
+; LA32R-LABEL: test_ctlz_i32_zero_undef:
+; LA32R:       # %bb.0:
+; LA32R-NEXT:    srli.w $a1, $a0, 1
+; LA32R-NEXT:    or $a0, $a0, $a1
+; LA32R-NEXT:    srli.w $a1, $a0, 2
+; LA32R-NEXT:    or $a0, $a0, $a1
+; LA32R-NEXT:    srli.w $a1, $a0, 4
+; LA32R-NEXT:    or $a0, $a0, $a1
+; LA32R-NEXT:    srli.w $a1, $a0, 8
+; LA32R-NEXT:    or $a0, $a0, $a1
+; LA32R-NEXT:    srli.w $a1, $a0, 16
+; LA32R-NEXT:    nor $a0, $a0, $a1
+; LA32R-NEXT:    srli.w $a1, $a0, 1
+; LA32R-NEXT:    lu12i.w $a2, 349525
+; LA32R-NEXT:    ori $a2, $a2, 1365
+; LA32R-NEXT:    and $a1, $a1, $a2
+; LA32R-NEXT:    sub.w $a0, $a0, $a1
+; LA32R-NEXT:    lu12i.w $a1, 209715
+; LA32R-NEXT:    ori $a1, $a1, 819
+; LA32R-NEXT:    and $a2, $a0, $a1
+; LA32R-NEXT:    srli.w $a0, $a0, 2
+; LA32R-NEXT:    and $a0, $a0, $a1
+; LA32R-NEXT:    add.w $a0, $a2, $a0
+; LA32R-NEXT:    srli.w $a1, $a0, 4
+; LA32R-NEXT:    add.w $a0, $a0, $a1
+; LA32R-NEXT:    lu12i.w $a1, 61680
+; LA32R-NEXT:    ori $a1, $a1, 3855
+; LA32R-NEXT:    and $a0, $a0, $a1
+; LA32R-NEXT:    lu12i.w $a1, 4112
+; LA32R-NEXT:    ori $a1, $a1, 257
+; LA32R-NEXT:    mul.w $a0, $a0, $a1
+; LA32R-NEXT:    srli.w $a0, $a0, 24
+; LA32R-NEXT:    ret
+;
+; LA32S-LABEL: test_ctlz_i32_zero_undef:
+; LA32S:       # %bb.0:
+; LA32S-NEXT:    clz.w $a0, $a0
+; LA32S-NEXT:    ret
+;
+; LA64-LABEL: test_ctlz_i32_zero_undef:
+; LA64:       # %bb.0:
+; LA64-NEXT:    slli.d $a0, $a0, 32
+; LA64-NEXT:    clz.d $a0, $a0
+; LA64-NEXT:    ret
+  %tmp = call i32 @llvm.ctlz.i32(i32 %a, i1 true)
+  ret i32 %tmp
+}
+
+; TODO: See test_ctlz_i32_zero_undef. cttz with the zero-undef flag should
+; select ctz.w like the non-undef form does.
+define i32 @test_cttz_i32_zero_undef(i32 %a) nounwind {
+; LA32R-LABEL: test_cttz_i32_zero_undef:
+; LA32R:       # %bb.0:
+; LA32R-NEXT:    sub.w $a1, $zero, $a0
+; LA32R-NEXT:    and $a0, $a0, $a1
+; LA32R-NEXT:    lu12i.w $a1, 30667
+; LA32R-NEXT:    ori $a1, $a1, 1329
+; LA32R-NEXT:    mul.w $a0, $a0, $a1
+; LA32R-NEXT:    srli.w $a0, $a0, 27
+; LA32R-NEXT:  .Lpcadd_hi4:
+; LA32R-NEXT:    pcaddu12i $a1, %pcadd_hi20(.LCPI21_0)
+; LA32R-NEXT:    addi.w $a1, $a1, %pcadd_lo12(.Lpcadd_hi4)
+; LA32R-NEXT:    add.w $a0, $a1, $a0
+; LA32R-NEXT:    ld.bu $a0, $a0, 0
+; LA32R-NEXT:    ret
+;
+; LA32S-LABEL: test_cttz_i32_zero_undef:
+; LA32S:       # %bb.0:
+; LA32S-NEXT:    ctz.w $a0, $a0
+; LA32S-NEXT:    ret
+;
+; LA64-LABEL: test_cttz_i32_zero_undef:
+; LA64:       # %bb.0:
+; LA64-NEXT:    ctz.d $a0, $a0
+; LA64-NEXT:    ret
+  %tmp = call i32 @llvm.cttz.i32(i32 %a, i1 true)
+  ret i32 %tmp
+}
