@@ -282,3 +282,123 @@ define i1 @or_icmp_mixed(i32 signext %a, i32 signext %b, i32 signext %c, i32 sig
   %3 = or i1 %1, %2
   ret i1 %3
 }
+
+; A compare of a shifted value against zero is a compare of the value itself
+; when the value cannot have any bits that would be shifted out, which drops
+; the shift.
+;
+; TODO: A follow-up patch will drop the redundant shift when the shifted
+; value is known to have no bits at or above BitWidth - C. The CHECK lines
+; for icmp_shl_and_zero, select_shl_and_zero and br_shl_and_zero are
+; expected to change. icmp_shl_zero_big keeps its current form.
+
+define i1 @icmp_shl_and_zero(i64 %x) {
+; LA32-LABEL: icmp_shl_and_zero:
+; LA32:       # %bb.0:
+; LA32-NEXT:    andi $a0, $a0, 255
+; LA32-NEXT:    slli.w $a0, $a0, 8
+; LA32-NEXT:    sltui $a0, $a0, 1
+; LA32-NEXT:    ret
+;
+; LA64-LABEL: icmp_shl_and_zero:
+; LA64:       # %bb.0:
+; LA64-NEXT:    andi $a0, $a0, 255
+; LA64-NEXT:    slli.d $a0, $a0, 40
+; LA64-NEXT:    sltui $a0, $a0, 1
+; LA64-NEXT:    ret
+  %m = and i64 %x, 255
+  %s = shl i64 %m, 40
+  %c = icmp eq i64 %s, 0
+  ret i1 %c
+}
+
+define i64 @select_shl_and_zero(i64 %x, i64 %a, i64 %b) {
+; LA32-LABEL: select_shl_and_zero:
+; LA32:       # %bb.0:
+; LA32-NEXT:    slli.w $a0, $a0, 8
+; LA32-NEXT:    lu12i.w $a1, 15
+; LA32-NEXT:    ori $a1, $a1, 3840
+; LA32-NEXT:    and $a6, $a0, $a1
+; LA32-NEXT:    move $a1, $a3
+; LA32-NEXT:    move $a0, $a2
+; LA32-NEXT:    beq $a6, $zero, .LBB13_2
+; LA32-NEXT:  # %bb.1:
+; LA32-NEXT:    move $a0, $a4
+; LA32-NEXT:    move $a1, $a5
+; LA32-NEXT:  .LBB13_2:
+; LA32-NEXT:    ret
+;
+; LA64-LABEL: select_shl_and_zero:
+; LA64:       # %bb.0:
+; LA64-NEXT:    andi $a0, $a0, 255
+; LA64-NEXT:    slli.d $a0, $a0, 40
+; LA64-NEXT:    masknez $a1, $a1, $a0
+; LA64-NEXT:    maskeqz $a0, $a2, $a0
+; LA64-NEXT:    or $a0, $a0, $a1
+; LA64-NEXT:    ret
+  %m = and i64 %x, 255
+  %s = shl i64 %m, 40
+  %c = icmp eq i64 %s, 0
+  %r = select i1 %c, i64 %a, i64 %b
+  ret i64 %r
+}
+
+define void @br_shl_and_zero(i64 %x, ptr %p) {
+; LA32-LABEL: br_shl_and_zero:
+; LA32:       # %bb.0:
+; LA32-NEXT:    andi $a0, $a0, 255
+; LA32-NEXT:    slli.w $a0, $a0, 8
+; LA32-NEXT:    beq $a0, $zero, .LBB14_2
+; LA32-NEXT:  # %bb.1: # %f
+; LA32-NEXT:    st.w $zero, $a2, 4
+; LA32-NEXT:    ori $a0, $zero, 2
+; LA32-NEXT:    st.w $a0, $a2, 0
+; LA32-NEXT:    ret
+; LA32-NEXT:  .LBB14_2: # %t
+; LA32-NEXT:    st.w $zero, $a2, 4
+; LA32-NEXT:    ori $a0, $zero, 1
+; LA32-NEXT:    st.w $a0, $a2, 0
+; LA32-NEXT:    ret
+;
+; LA64-LABEL: br_shl_and_zero:
+; LA64:       # %bb.0:
+; LA64-NEXT:    andi $a0, $a0, 255
+; LA64-NEXT:    slli.d $a0, $a0, 40
+; LA64-NEXT:    beqz $a0, .LBB14_2
+; LA64-NEXT:  # %bb.1: # %f
+; LA64-NEXT:    ori $a0, $zero, 2
+; LA64-NEXT:    st.d $a0, $a1, 0
+; LA64-NEXT:    ret
+; LA64-NEXT:  .LBB14_2: # %t
+; LA64-NEXT:    ori $a0, $zero, 1
+; LA64-NEXT:    st.d $a0, $a1, 0
+; LA64-NEXT:    ret
+  %m = and i64 %x, 255
+  %s = shl i64 %m, 40
+  %c = icmp eq i64 %s, 0
+  br i1 %c, label %t, label %f
+t:
+  store i64 1, ptr %p
+  ret void
+f:
+  store i64 2, ptr %p
+  ret void
+}
+
+; Negative: x may have bits above 24, so the shift cannot be dropped.
+define i1 @icmp_shl_zero_big(i64 %x) {
+; LA32-LABEL: icmp_shl_zero_big:
+; LA32:       # %bb.0:
+; LA32-NEXT:    slli.w $a0, $a0, 8
+; LA32-NEXT:    sltui $a0, $a0, 1
+; LA32-NEXT:    ret
+;
+; LA64-LABEL: icmp_shl_zero_big:
+; LA64:       # %bb.0:
+; LA64-NEXT:    slli.d $a0, $a0, 40
+; LA64-NEXT:    sltui $a0, $a0, 1
+; LA64-NEXT:    ret
+  %s = shl i64 %x, 40
+  %c = icmp eq i64 %s, 0
+  ret i1 %c
+}
