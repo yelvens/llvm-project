@@ -6,18 +6,11 @@
 ; sets the upper 32 bits as well. For those masks bstrpick is cheaper than
 ; lu12i.w + lu32i.d + and.
 
-; TODO: A follow-up patch will fix the profitability check in
-; performANDCombine so these masks select as bstrpick + slli. The CHECK
-; lines for and_ffff0000, and_fffff000 and and_ff000000 are expected to
-; change. and_fff000, and_ffffffff00000000 and and_ffffffff keep their
-; current form.
-
 define i64 @and_ffff0000(i64 %a) {
 ; CHECK-LABEL: and_ffff0000:
 ; CHECK:       # %bb.0:
-; CHECK-NEXT:    lu12i.w $a1, -16
-; CHECK-NEXT:    lu32i.d $a1, 0
-; CHECK-NEXT:    and $a0, $a0, $a1
+; CHECK-NEXT:    bstrpick.d $a0, $a0, 31, 16
+; CHECK-NEXT:    slli.d $a0, $a0, 16
 ; CHECK-NEXT:    ret
   %r = and i64 %a, 4294901760
   ret i64 %r
@@ -26,9 +19,8 @@ define i64 @and_ffff0000(i64 %a) {
 define i64 @and_fffff000(i64 %a) {
 ; CHECK-LABEL: and_fffff000:
 ; CHECK:       # %bb.0:
-; CHECK-NEXT:    lu12i.w $a1, -1
-; CHECK-NEXT:    lu32i.d $a1, 0
-; CHECK-NEXT:    and $a0, $a0, $a1
+; CHECK-NEXT:    bstrpick.d $a0, $a0, 31, 12
+; CHECK-NEXT:    slli.d $a0, $a0, 12
 ; CHECK-NEXT:    ret
   %r = and i64 %a, 4294963200
   ret i64 %r
@@ -37,9 +29,8 @@ define i64 @and_fffff000(i64 %a) {
 define i64 @and_ff000000(i64 %a) {
 ; CHECK-LABEL: and_ff000000:
 ; CHECK:       # %bb.0:
-; CHECK-NEXT:    lu12i.w $a1, -4096
-; CHECK-NEXT:    lu32i.d $a1, 0
-; CHECK-NEXT:    and $a0, $a0, $a1
+; CHECK-NEXT:    bstrpick.d $a0, $a0, 31, 24
+; CHECK-NEXT:    slli.d $a0, $a0, 24
 ; CHECK-NEXT:    ret
   %r = and i64 %a, 4278190080
   ret i64 %r

@@ -7114,8 +7114,15 @@ static SDValue performANDCombine(SDNode *N, SelectionDAG &DAG,
       // However it should always be better for 1 and 2 uses.
       if (CN->use_size() > 2)
         return SDValue();
-      // Return if the constant can be composed by a single LU12I.W.
-      if ((CN->getZExtValue() & 0xfff) == 0)
+      // Return if the constant can be composed by a single LU12I.W. lu12i.w
+      // sign-extends the loaded 20-bit field, so it materializes the mask in
+      // one instruction only while bit 31 is clear. A mask that ends at bit
+      // 31 needs lu32i.d as well, and bstrpick + slli is cheaper then.
+      if ((CN->getZExtValue() & 0xfff) == 0 && SMIdx + SMLen < 32)
+        return SDValue();
+      // A mask whose complement is a single low field is a single bstrins
+      // (clearing the low bits); keep the AND for that pattern.
+      if (SMIdx + SMLen == 64)
         return SDValue();
       // Return if the constand can be composed by a single ADDI with
       // the zero register.
