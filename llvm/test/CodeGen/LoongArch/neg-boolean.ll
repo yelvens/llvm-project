@@ -4,10 +4,6 @@
 
 ; For a 0/1 value c, (c ^ 1) - 1 is exactly -c. The generic lowering keeps
 ; the xor and the subtraction; folding it to a negate saves two instructions.
-;
-; TODO: A follow-up patch will fold (add (xor X, 1), -1) into a negate when
-; X is 0/1. The CHECK lines for neg_boolean and neg_boolean_i32 are
-; expected to change.
 
 define i64 @neg_boolean(i1 %c) {
 ; LA32-LABEL: neg_boolean:
@@ -20,9 +16,8 @@ define i64 @neg_boolean(i1 %c) {
 ;
 ; LA64-LABEL: neg_boolean:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    ori $a1, $zero, 1
-; LA64-NEXT:    andn $a0, $a1, $a0
-; LA64-NEXT:    addi.d $a0, $a0, -1
+; LA64-NEXT:    andi $a0, $a0, 1
+; LA64-NEXT:    sub.d $a0, $zero, $a0
 ; LA64-NEXT:    ret
   %z = zext i1 %c to i64
   %notc = xor i64 %z, 1
@@ -40,9 +35,8 @@ define i32 @neg_boolean_i32(i1 %c) {
 ;
 ; LA64-LABEL: neg_boolean_i32:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    ori $a1, $zero, 1
-; LA64-NEXT:    andn $a0, $a1, $a0
-; LA64-NEXT:    addi.d $a0, $a0, -1
+; LA64-NEXT:    andi $a0, $a0, 1
+; LA64-NEXT:    sub.d $a0, $zero, $a0
 ; LA64-NEXT:    ret
   %z = zext i1 %c to i32
   %notc = xor i32 %z, 1

@@ -6745,6 +6745,27 @@ performHorizWideningCombine(SDNode *N, SelectionDAG &DAG,
   return DAG.getNode(TargetOpc, DL, VT, LHSVec, RHSVec);
 }
 
+// Fold (add (xor X, 1), -1) -> (neg X) when X is 0/1. Since X ^ 1 is
+// 1 - X, adding -1 gives -X.
+static SDValue combineAddOfBooleanXor(SDNode *N, SelectionDAG &DAG) {
+  SDValue N0 = N->getOperand(0);
+  SDValue N1 = N->getOperand(1);
+  EVT VT = N->getValueType(0);
+  SDLoc DL(N);
+
+  if (!isAllOnesConstant(N1))
+    return SDValue();
+  if (N0.getOpcode() != ISD::XOR || !isOneConstant(N0.getOperand(1)))
+    return SDValue();
+
+  SDValue X = N0.getOperand(0);
+  if (!DAG.MaskedValueIsZero(
+          X, APInt::getBitsSetFrom(X.getValueSizeInBits(), 1)))
+    return SDValue();
+
+  return DAG.getNegative(DAG.getZExtOrTrunc(X, DL, VT), DL, VT);
+}
+
 static SDValue performADDCombine(SDNode *N, SelectionDAG &DAG,
                                  TargetLowering::DAGCombinerInfo &DCI,
                                  const LoongArchSubtarget &Subtarget) {
@@ -6752,6 +6773,9 @@ static SDValue performADDCombine(SDNode *N, SelectionDAG &DAG,
     return V;
 
   if (SDValue V = performHorizWideningCombine(N, DAG, Subtarget))
+    return V;
+
+  if (SDValue V = combineAddOfBooleanXor(N, DAG))
     return V;
 
   if (DCI.isBeforeLegalizeOps())
