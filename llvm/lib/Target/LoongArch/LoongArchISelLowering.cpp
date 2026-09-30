@@ -8662,6 +8662,69 @@ static SDValue foldSelectOfCTTZOrCTLZ(SDNode *N, SelectionDAG &DAG) {
   return DAG.getZExtOrTrunc(AndNode, SDLoc(N), N->getValueType(0));
 }
 
+// Fold selects with a -1 arm into an arithmetic operation on the negated
+// condition. For a 0/1 condition c:
+//   select c, -1, y -> -c | y
+//   select c, y, -1 -> (c - 1) | y
+//   select c, ~x, x -> -c ^ x
+// On the mask-based select path each of these currently expands to a
+// maskeqz/masknez pair plus an OR, while the arithmetic form is a single
+// negate (or addi) plus the logic operation.
+static SDValue combineSelectNegate(SDNode *N, SelectionDAG &DAG,
+                                   const LoongArchSubtarget &Subtarget) {
+  EVT VT = N->getValueType(0);
+  if (VT != Subtarget.getGRLenVT())
+    return SDValue();
+
+  SDValue Cond = N->getOperand(0);
+  SDValue TrueV = N->getOperand(1);
+  SDValue FalseV = N->getOperand(2);
+
+  // Decide whether this select matches before creating any node, so that
+  // selects without a -1 (complement) arm are left untouched.
+  bool TrueIsNeg = isAllOnesConstant(TrueV);
+  bool FalseIsNeg = isAllOnesConstant(FalseV);
+  bool ConstComplement = false;
+  if (isa<ConstantSDNode>(TrueV) && isa<ConstantSDNode>(FalseV))
+    ConstComplement =
+        ~TrueV->getAsAPIntVal() == FalseV->getAsAPIntVal();
+  SDValue NotTrue = isNOT(TrueV, DAG);
+  bool NotTrueIsFalse = NotTrue && NotTrue == FalseV;
+  SDValue NotFalse = isNOT(FalseV, DAG);
+  bool NotFalseIsTrue = NotFalse && NotFalse == TrueV;
+
+  if (!TrueIsNeg && !FalseIsNeg && !ConstComplement && !NotTrueIsFalse &&
+      !NotFalseIsTrue)
+    return SDValue();
+
+  // The condition may be a raw mask left behind by performSETCCSelectCombine,
+  // so only apply when it is known to be 0/1.
+  if (!DAG.MaskedValueIsZero(
+          Cond, APInt::getBitsSetFrom(Cond.getValueSizeInBits(), 1)))
+    return SDValue();
+
+  SDLoc DL(N);
+
+  // Bring the condition to the result width so the negate below is well
+  // typed; it is 0/1 so no bits are lost.
+  SDValue C = DAG.getZExtOrTrunc(Cond, DL, VT);
+
+  if (TrueIsNeg)
+    return DAG.getNode(ISD::OR, DL, VT, DAG.getNegative(C, DL, VT),
+                       DAG.getFreeze(FalseV));
+
+  if (FalseIsNeg)
+    return DAG.getNode(
+        ISD::OR, DL, VT,
+        DAG.getNode(ISD::ADD, DL, VT, C, DAG.getAllOnesConstant(DL, VT)),
+        DAG.getFreeze(TrueV));
+
+  // select c, ~x, x -> -c ^ x, and select c, x, ~x -> -c ^ ~x. In both cases
+  // the false arm is the value to XOR with, since -c is -1 when c is true.
+  return DAG.getNode(ISD::XOR, DL, VT, DAG.getNegative(C, DL, VT),
+                     DAG.getFreeze(FalseV));
+}
+
 // Try to combine:
 //   select cond, binop(X, Y), X  -> binop X, (select cond, Y, 0)
 //   select cond, X, binop(X, Y)  -> binop X, (select cond, 0, Y)
@@ -8674,11 +8737,6 @@ static SDValue foldSelectOfCTTZOrCTLZ(SDNode *N, SelectionDAG &DAG) {
 static SDValue performSELECTCombine(SDNode *N, SelectionDAG &DAG,
                                     TargetLowering::DAGCombinerInfo &DCI,
                                     const LoongArchSubtarget &Subtarget) {
-  // Turn (x == 0) ? 0 : cttz/ctlz(x) into an AND of the count with the width
-  // minus one. This is valid on every LoongArch target.
-  if (SDValue Folded = foldSelectOfCTTZOrCTLZ(N, DAG))
-    return Folded;
-
   if (DCI.isBeforeLegalizeOps())
     return SDValue();
 
@@ -10573,6 +10631,12 @@ SDValue LoongArchTargetLowering::PerformDAGCombine(SDNode *N,
   case ISD::SETCC:
     return performSETCCCombine(N, DAG, DCI, Subtarget);
   case ISD::SELECT:
+    // These run before performSETCCSelectCombine, which rewrites a compare
+    // against a constant into a raw mask condition, losing the 0/1 property.
+    if (SDValue V = foldSelectOfCTTZOrCTLZ(N, DAG))
+      return V;
+    if (SDValue V = combineSelectNegate(N, DAG, Subtarget))
+      return V;
     if (SDValue V = performSETCCSelectCombine(N, DAG, Subtarget))
       return V;
     return performSELECTCombine(N, DAG, DCI, Subtarget);

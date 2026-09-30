@@ -1196,8 +1196,8 @@ define i64 @test_select_ctlz_i64(i64 %a) nounwind {
 ;
 ; LA64-LABEL: test_select_ctlz_i64:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    clz.d $a1, $a0
-; LA64-NEXT:    maskeqz $a0, $a1, $a0
+; LA64-NEXT:    clz.d $a0, $a0
+; LA64-NEXT:    andi $a0, $a0, 63
 ; LA64-NEXT:    ret
   %iszero = icmp eq i64 %a, 0
   %ctlz = call i64 @llvm.ctlz.i64(i64 %a, i1 false)
@@ -1254,8 +1254,8 @@ define i64 @test_select_cttz_i64(i64 %a) nounwind {
 ;
 ; LA64-LABEL: test_select_cttz_i64:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    ctz.d $a1, $a0
-; LA64-NEXT:    maskeqz $a0, $a1, $a0
+; LA64-NEXT:    ctz.d $a0, $a0
+; LA64-NEXT:    andi $a0, $a0, 63
 ; LA64-NEXT:    ret
   %iszero = icmp eq i64 %a, 0
   %cttz = call i64 @llvm.cttz.i64(i64 %a, i1 false)
@@ -1342,8 +1342,8 @@ define i64 @test_select_ctlz_i64_ne(i64 %a) nounwind {
 ;
 ; LA64-LABEL: test_select_ctlz_i64_ne:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    clz.d $a1, $a0
-; LA64-NEXT:    maskeqz $a0, $a1, $a0
+; LA64-NEXT:    clz.d $a0, $a0
+; LA64-NEXT:    andi $a0, $a0, 63
 ; LA64-NEXT:    ret
   %isnonzero = icmp ne i64 %a, 0
   %ctlz = call i64 @llvm.ctlz.i64(i64 %a, i1 false)
@@ -1355,43 +1355,42 @@ define i32 @test_select_ctlz_i32(i32 %a) nounwind {
 ; LA32R-LABEL: test_select_ctlz_i32:
 ; LA32R:       # %bb.0:
 ; LA32R-NEXT:    srli.w $a1, $a0, 1
-; LA32R-NEXT:    or $a1, $a0, $a1
-; LA32R-NEXT:    srli.w $a2, $a1, 2
-; LA32R-NEXT:    or $a1, $a1, $a2
-; LA32R-NEXT:    srli.w $a2, $a1, 4
-; LA32R-NEXT:    or $a1, $a1, $a2
-; LA32R-NEXT:    srli.w $a2, $a1, 8
-; LA32R-NEXT:    or $a1, $a1, $a2
-; LA32R-NEXT:    srli.w $a2, $a1, 16
-; LA32R-NEXT:    nor $a1, $a1, $a2
-; LA32R-NEXT:    srli.w $a2, $a1, 1
-; LA32R-NEXT:    lu12i.w $a3, 349525
-; LA32R-NEXT:    ori $a3, $a3, 1365
-; LA32R-NEXT:    and $a2, $a2, $a3
-; LA32R-NEXT:    sub.w $a1, $a1, $a2
-; LA32R-NEXT:    lu12i.w $a2, 209715
-; LA32R-NEXT:    ori $a2, $a2, 819
-; LA32R-NEXT:    and $a3, $a1, $a2
-; LA32R-NEXT:    srli.w $a1, $a1, 2
+; LA32R-NEXT:    or $a0, $a0, $a1
+; LA32R-NEXT:    srli.w $a1, $a0, 2
+; LA32R-NEXT:    or $a0, $a0, $a1
+; LA32R-NEXT:    srli.w $a1, $a0, 4
+; LA32R-NEXT:    or $a0, $a0, $a1
+; LA32R-NEXT:    srli.w $a1, $a0, 8
+; LA32R-NEXT:    or $a0, $a0, $a1
+; LA32R-NEXT:    srli.w $a1, $a0, 16
+; LA32R-NEXT:    nor $a0, $a0, $a1
+; LA32R-NEXT:    srli.w $a1, $a0, 1
+; LA32R-NEXT:    lu12i.w $a2, 349525
+; LA32R-NEXT:    ori $a2, $a2, 1365
 ; LA32R-NEXT:    and $a1, $a1, $a2
-; LA32R-NEXT:    add.w $a1, $a3, $a1
-; LA32R-NEXT:    srli.w $a2, $a1, 4
-; LA32R-NEXT:    add.w $a1, $a1, $a2
-; LA32R-NEXT:    lu12i.w $a2, 61680
-; LA32R-NEXT:    ori $a2, $a2, 3855
-; LA32R-NEXT:    and $a1, $a1, $a2
-; LA32R-NEXT:    lu12i.w $a2, 4112
-; LA32R-NEXT:    ori $a2, $a2, 257
-; LA32R-NEXT:    mul.w $a1, $a1, $a2
-; LA32R-NEXT:    srli.w $a1, $a1, 24
-; LA32R-NEXT:    sub.w $a0, $zero, $a0
+; LA32R-NEXT:    sub.w $a0, $a0, $a1
+; LA32R-NEXT:    lu12i.w $a1, 209715
+; LA32R-NEXT:    ori $a1, $a1, 819
+; LA32R-NEXT:    and $a2, $a0, $a1
+; LA32R-NEXT:    srli.w $a0, $a0, 2
 ; LA32R-NEXT:    and $a0, $a0, $a1
+; LA32R-NEXT:    add.w $a0, $a2, $a0
+; LA32R-NEXT:    srli.w $a1, $a0, 4
+; LA32R-NEXT:    add.w $a0, $a0, $a1
+; LA32R-NEXT:    lu12i.w $a1, 61680
+; LA32R-NEXT:    ori $a1, $a1, 3855
+; LA32R-NEXT:    and $a0, $a0, $a1
+; LA32R-NEXT:    lu12i.w $a1, 4112
+; LA32R-NEXT:    ori $a1, $a1, 257
+; LA32R-NEXT:    mul.w $a0, $a0, $a1
+; LA32R-NEXT:    srli.w $a0, $a0, 24
+; LA32R-NEXT:    andi $a0, $a0, 31
 ; LA32R-NEXT:    ret
 ;
 ; LA32S-LABEL: test_select_ctlz_i32:
 ; LA32S:       # %bb.0:
-; LA32S-NEXT:    clz.w $a1, $a0
-; LA32S-NEXT:    maskeqz $a0, $a1, $a0
+; LA32S-NEXT:    clz.w $a0, $a0
+; LA32S-NEXT:    andi $a0, $a0, 31
 ; LA32S-NEXT:    ret
 ;
 ; LA64-LABEL: test_select_ctlz_i32:
@@ -1409,29 +1408,26 @@ define i32 @test_select_cttz_i32(i32 %a) nounwind {
 ; LA32R-LABEL: test_select_cttz_i32:
 ; LA32R:       # %bb.0:
 ; LA32R-NEXT:    sub.w $a1, $zero, $a0
-; LA32R-NEXT:    bne $a0, $zero, .LBB26_2
-; LA32R-NEXT:  # %bb.1:
-; LA32R-NEXT:    ori $a0, $zero, 32
-; LA32R-NEXT:    and $a0, $a1, $a0
-; LA32R-NEXT:    ret
-; LA32R-NEXT:  .LBB26_2:
-; LA32R-NEXT:    and $a0, $a0, $a1
+; LA32R-NEXT:    and $a1, $a0, $a1
 ; LA32R-NEXT:    lu12i.w $a2, 30667
 ; LA32R-NEXT:    ori $a2, $a2, 1329
-; LA32R-NEXT:    mul.w $a0, $a0, $a2
-; LA32R-NEXT:    srli.w $a0, $a0, 27
+; LA32R-NEXT:    mul.w $a1, $a1, $a2
+; LA32R-NEXT:    srli.w $a1, $a1, 27
 ; LA32R-NEXT:  .Lpcadd_hi6:
 ; LA32R-NEXT:    pcaddu12i $a2, %pcadd_hi20(.LCPI26_0)
 ; LA32R-NEXT:    addi.w $a2, $a2, %pcadd_lo12(.Lpcadd_hi6)
-; LA32R-NEXT:    add.w $a0, $a2, $a0
-; LA32R-NEXT:    ld.bu $a0, $a0, 0
+; LA32R-NEXT:    add.w $a1, $a2, $a1
+; LA32R-NEXT:    ld.bu $a1, $a1, 0
+; LA32R-NEXT:    sltui $a0, $a0, 1
+; LA32R-NEXT:    addi.w $a0, $a0, -1
 ; LA32R-NEXT:    and $a0, $a1, $a0
+; LA32R-NEXT:    andi $a0, $a0, 31
 ; LA32R-NEXT:    ret
 ;
 ; LA32S-LABEL: test_select_cttz_i32:
 ; LA32S:       # %bb.0:
-; LA32S-NEXT:    ctz.w $a1, $a0
-; LA32S-NEXT:    maskeqz $a0, $a1, $a0
+; LA32S-NEXT:    ctz.w $a0, $a0
+; LA32S-NEXT:    andi $a0, $a0, 31
 ; LA32S-NEXT:    ret
 ;
 ; LA64-LABEL: test_select_cttz_i32:

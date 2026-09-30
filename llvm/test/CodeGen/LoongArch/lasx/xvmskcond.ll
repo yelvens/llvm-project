@@ -639,8 +639,7 @@ define i8 @xvmsk_sel_eq_or_eq_or_slt_v8i32(<8 x i32> %a0, <8 x i32> %a1, <8 x i3
 ; LA32:       # %bb.0:
 ; LA32-NEXT:    andi $a0, $a0, 1
 ; LA32-NEXT:    xvseq.w $xr2, $xr0, $xr2
-; LA32-NEXT:    addi.w $a1, $zero, -1
-; LA32-NEXT:    maskeqz $a0, $a1, $a0
+; LA32-NEXT:    sub.w $a0, $zero, $a0
 ; LA32-NEXT:    xvreplgr2vr.w $xr4, $a0
 ; LA32-NEXT:    xvand.v $xr2, $xr2, $xr4
 ; LA32-NEXT:    xvseq.w $xr0, $xr0, $xr1
@@ -656,8 +655,7 @@ define i8 @xvmsk_sel_eq_or_eq_or_slt_v8i32(<8 x i32> %a0, <8 x i32> %a1, <8 x i3
 ; LA64:       # %bb.0:
 ; LA64-NEXT:    andi $a0, $a0, 1
 ; LA64-NEXT:    xvseq.w $xr2, $xr0, $xr2
-; LA64-NEXT:    addi.d $a1, $zero, -1
-; LA64-NEXT:    maskeqz $a0, $a1, $a0
+; LA64-NEXT:    sub.d $a0, $zero, $a0
 ; LA64-NEXT:    xvreplgr2vr.w $xr4, $a0
 ; LA64-NEXT:    xvand.v $xr2, $xr2, $xr4
 ; LA64-NEXT:    xvseq.w $xr0, $xr0, $xr1

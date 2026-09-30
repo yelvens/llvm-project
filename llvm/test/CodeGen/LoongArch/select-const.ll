@@ -312,11 +312,6 @@ define i32 @select_slt_zero_constant1_constant2(i32 signext %x) {
   ret i32 %cond
 }
 
-; TODO: When the true value is -1 the select can be computed as (-c) | y for a
-; 0/1 condition c, which is cheaper than the maskeqz + masknez + or sequence.
-; The same holds for (select c, y, -1) -> (c - 1) | y and for
-; (select c, ~x, x) -> (-c) ^ x. Expected to change when the negate select
-; fold lands.
 define i64 @select_neg_or(i64 %c, i64 %y) nounwind {
 ; LA32-LABEL: select_neg_or:
 ; LA32:       # %bb.0:
@@ -329,9 +324,8 @@ define i64 @select_neg_or(i64 %c, i64 %y) nounwind {
 ;
 ; LA64-LABEL: select_neg_or:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    masknez $a1, $a1, $a0
-; LA64-NEXT:    addi.w $a2, $zero, -1
-; LA64-NEXT:    maskeqz $a0, $a2, $a0
+; LA64-NEXT:    sltui $a0, $a0, 1
+; LA64-NEXT:    addi.d $a0, $a0, -1
 ; LA64-NEXT:    or $a0, $a0, $a1
 ; LA64-NEXT:    ret
   %cc = icmp ne i64 %c, 0
@@ -351,10 +345,9 @@ define i64 @select_y_neg(i64 %c, i64 %y) nounwind {
 ;
 ; LA64-LABEL: select_y_neg:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    addi.w $a2, $zero, -1
-; LA64-NEXT:    masknez $a2, $a2, $a0
-; LA64-NEXT:    maskeqz $a0, $a1, $a0
-; LA64-NEXT:    or $a0, $a0, $a2
+; LA64-NEXT:    sltu $a0, $zero, $a0
+; LA64-NEXT:    addi.d $a0, $a0, -1
+; LA64-NEXT:    or $a0, $a0, $a1
 ; LA64-NEXT:    ret
   %cc = icmp ne i64 %c, 0
   %r = select i1 %cc, i64 %y, i64 -1
@@ -364,22 +357,18 @@ define i64 @select_y_neg(i64 %c, i64 %y) nounwind {
 define i64 @select_notx_x(i64 %c, i64 %x) nounwind {
 ; LA32-LABEL: select_notx_x:
 ; LA32:       # %bb.0:
-; LA32-NEXT:    or $a4, $a0, $a1
-; LA32-NEXT:    move $a1, $a3
-; LA32-NEXT:    move $a0, $a2
-; LA32-NEXT:    beq $a4, $zero, .LBB19_2
-; LA32-NEXT:  # %bb.1:
-; LA32-NEXT:    nor $a1, $a1, $zero
-; LA32-NEXT:    nor $a0, $a0, $zero
-; LA32-NEXT:  .LBB19_2:
+; LA32-NEXT:    or $a0, $a0, $a1
+; LA32-NEXT:    sltui $a0, $a0, 1
+; LA32-NEXT:    addi.w $a1, $a0, -1
+; LA32-NEXT:    xor $a0, $a1, $a2
+; LA32-NEXT:    xor $a1, $a1, $a3
 ; LA32-NEXT:    ret
 ;
 ; LA64-LABEL: select_notx_x:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    nor $a2, $a1, $zero
-; LA64-NEXT:    masknez $a1, $a1, $a0
-; LA64-NEXT:    maskeqz $a0, $a2, $a0
-; LA64-NEXT:    or $a0, $a0, $a1
+; LA64-NEXT:    sltui $a0, $a0, 1
+; LA64-NEXT:    addi.d $a0, $a0, -1
+; LA64-NEXT:    xor $a0, $a0, $a1
 ; LA64-NEXT:    ret
   %cc = icmp ne i64 %c, 0
   %nx = xor i64 %x, -1
