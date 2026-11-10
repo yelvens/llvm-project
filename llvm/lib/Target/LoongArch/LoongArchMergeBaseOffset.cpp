@@ -13,6 +13,7 @@
 
 #include "LoongArch.h"
 #include "LoongArchTargetMachine.h"
+#include "llvm/CodeGen/MachineDominators.h"
 #include "llvm/CodeGen/MachineFunctionPass.h"
 #include "llvm/CodeGen/Passes.h"
 #include "llvm/MC/TargetRegistry.h"
@@ -30,6 +31,7 @@ namespace {
 class LoongArchMergeBaseOffsetOpt : public MachineFunctionPass {
   const LoongArchSubtarget *ST = nullptr;
   MachineRegisterInfo *MRI;
+  MachineDominatorTree *MDT = nullptr;
 
 public:
   static char ID;
@@ -54,6 +56,15 @@ public:
   bool foldIntoMemoryOps(MachineInstr &Hi20, MachineInstr &Lo12,
                          MachineInstr *&Lo20, MachineInstr *&Hi12,
                          MachineInstr *&Last);
+  bool foldIntoLoopIV(MachineInstr &Hi20, MachineInstr &Lo12,
+                      MachineInstr *&Lo20, MachineInstr *&Hi12,
+                      MachineInstr *&Last);
+  bool foldIntoIndexedMemoryOps(MachineInstr &Hi20, MachineInstr &Lo12,
+                                MachineInstr *&Lo20, MachineInstr *&Hi12,
+                                MachineInstr *&Last);
+  bool collectAddressMemUses(Register Base, MachineInstr *Skip,
+                             std::optional<int64_t> &CommonOffset,
+                             SmallVectorImpl<MachineInstr *> &Mems);
 
   LoongArchMergeBaseOffsetOpt() : MachineFunctionPass(ID) {}
 
@@ -63,6 +74,7 @@ public:
 
   void getAnalysisUsage(AnalysisUsage &AU) const override {
     AU.setPreservesCFG();
+    AU.addRequired<MachineDominatorTreeWrapperPass>();
     MachineFunctionPass::getAnalysisUsage(AU);
   }
 
@@ -586,11 +598,262 @@ static unsigned getNewOpc(unsigned Op, bool isLarge) {
   }
 }
 
+bool LoongArchMergeBaseOffsetOpt::foldIntoLoopIV(
+    MachineInstr &Hi20, MachineInstr &Lo12, MachineInstr *&Lo20,
+    MachineInstr *&Hi12, MachineInstr *&Last) {
+  if (Last || Lo20 || Hi12 ||
+      (Hi20.getOpcode() != LoongArch::PCALAU12I &&
+       Hi20.getOpcode() != LoongArch::PCADDU12I))
+    return false;
+
+  Register DestReg = Lo12.getOperand(0).getReg();
+  if (!DestReg.isVirtual() || !MRI->hasOneUse(DestReg))
+    return false;
+
+  MachineInstr &Phi = *MRI->use_instr_begin(DestReg);
+  if (Phi.getOpcode() != LoongArch::PHI)
+    return false;
+
+  // The addi must initialize the PHI from the preheader, not from a backedge.
+  bool IsInit = false;
+  Register BackedgeReg;
+  for (unsigned I = 1; I + 1 < Phi.getNumOperands(); I += 2) {
+    if (!Phi.getOperand(I).isReg())
+      return false;
+    Register Val = Phi.getOperand(I).getReg();
+    MachineBasicBlock *Pred = Phi.getOperand(I + 1).getMBB();
+    if (Val == DestReg) {
+      if (!MDT->properlyDominates(Pred, Phi.getParent()))
+        return false;
+      IsInit = true;
+    } else if (!Val.isVirtual() || BackedgeReg) {
+      return false;
+    } else {
+      BackedgeReg = Val;
+    }
+  }
+  if (!IsInit || !BackedgeReg || !MRI->hasOneUse(BackedgeReg))
+    return false;
+
+  MachineInstr *Inc = MRI->getVRegDef(BackedgeReg);
+  if (!Inc || (Inc->getOpcode() != LoongArch::ADD_D &&
+               Inc->getOpcode() != LoongArch::ADDI_D))
+    return false;
+
+  Register PhiReg = Phi.getOperand(0).getReg();
+  bool UsesPhi = false;
+  for (unsigned I = 1; I < Inc->getNumOperands(); ++I)
+    if (Inc->getOperand(I).isReg() && Inc->getOperand(I).getReg() == PhiReg) {
+      UsesPhi = true;
+      break;
+    }
+  if (!UsesPhi)
+    return false;
+
+  // Every other use of the PHI must be a memory operation, or an address
+  // computation feeding memory operations, all with the same offset. The PHI
+  // value becomes the page part of the address, and the low part is added
+  // back by the relocation of each memory access.
+  std::optional<int64_t> CommonOffset;
+  SmallVector<MachineInstr *, 8> Mems;
+  if (!collectAddressMemUses(PhiReg, Inc, CommonOffset, Mems))
+    return false;
+
+  int64_t NewOffset = Hi20.getOperand(1).getOffset() + *CommonOffset;
+  if (!ST->is64Bit())
+    NewOffset = SignExtend64<32>(NewOffset);
+  if (!isInt<32>(NewOffset))
+    return false;
+
+  MRI->markUsesInDebugValueAsUndef(DestReg);
+  MRI->markUsesInDebugValueAsUndef(PhiReg);
+  Hi20.getOperand(1).setOffset(NewOffset);
+  MachineOperand &ImmOp = Lo12.getOperand(2);
+  if (!isPCAddLo(LoongArchII::getDirectFlags(ImmOp)))
+    ImmOp.setOffset(NewOffset);
+  Hi20.getOperand(1).setTargetFlags(
+      LoongArchII::getDirectFlags(Hi20.getOperand(1)));
+  ImmOp.setTargetFlags(LoongArchII::getDirectFlags(ImmOp));
+
+  const LoongArchInstrInfo &TII = *ST->getInstrInfo();
+  for (MachineInstr *MI : Mems) {
+    MI->setDesc(TII.get(getNewOpc(MI->getOpcode(), /*isLarge=*/false)));
+    MI->removeOperand(2);
+    MI->addOperand(ImmOp);
+  }
+
+  MRI->replaceRegWith(DestReg, Hi20.getOperand(0).getReg());
+  Lo12.eraseFromParent();
+  return true;
+}
+
+bool LoongArchMergeBaseOffsetOpt::collectAddressMemUses(
+    Register Base, MachineInstr *Skip, std::optional<int64_t> &CommonOffset,
+    SmallVectorImpl<MachineInstr *> &Mems) {
+  auto AddMem = [&](const MachineInstr &UseMI, Register BaseReg) {
+    if (UseMI.getOperand(1).isFI())
+      return false;
+    if (!UseMI.getOperand(1).isReg() ||
+        UseMI.getOperand(1).getReg() != BaseReg)
+      return false;
+    // A store of the address itself would observe the shifted value.
+    if (UseMI.getOperand(0).isReg() && UseMI.getOperand(0).getReg() == BaseReg)
+      return false;
+    int64_t Offset = UseMI.getOperand(2).getImm();
+    if (CommonOffset && Offset != *CommonOffset)
+      return false;
+    CommonOffset = Offset;
+    Mems.push_back(const_cast<MachineInstr *>(&UseMI));
+    return true;
+  };
+  for (const MachineInstr &UseMI : MRI->use_nodbg_instructions(Base)) {
+    if (&UseMI == Skip)
+      continue;
+    switch (UseMI.getOpcode()) {
+    default:
+      return false;
+    case LoongArch::LD_B:
+    case LoongArch::LD_H:
+    case LoongArch::LD_W:
+    case LoongArch::LD_D:
+    case LoongArch::LD_BU:
+    case LoongArch::LD_HU:
+    case LoongArch::LD_WU:
+    case LoongArch::LDPTR_W:
+    case LoongArch::LDPTR_D:
+    case LoongArch::FLD_S:
+    case LoongArch::FLD_D:
+    case LoongArch::VLD:
+    case LoongArch::XVLD:
+    case LoongArch::VLDREPL_B:
+    case LoongArch::XVLDREPL_B:
+    case LoongArch::ST_B:
+    case LoongArch::ST_H:
+    case LoongArch::ST_W:
+    case LoongArch::ST_D:
+    case LoongArch::STPTR_W:
+    case LoongArch::STPTR_D:
+    case LoongArch::FST_S:
+    case LoongArch::FST_D:
+    case LoongArch::VST:
+    case LoongArch::XVST:
+      if (!AddMem(UseMI, Base))
+        return false;
+      break;
+    case LoongArch::ALSL_D:
+    case LoongArch::ADD_D: {
+      if (UseMI.getOpcode() == LoongArch::ALSL_D) {
+        // Operand 2 is the unscaled addend (the base address).
+        if (UseMI.getOperand(2).getReg() != Base)
+          return false;
+      } else if (!((UseMI.getOperand(1).isReg() &&
+                    UseMI.getOperand(1).getReg() == Base) ||
+                   (UseMI.getOperand(2).isReg() &&
+                    UseMI.getOperand(2).getReg() == Base))) {
+        return false;
+      }
+      Register Addr = UseMI.getOperand(0).getReg();
+      if (!Addr.isVirtual())
+        return false;
+      bool SawMem = false;
+      for (const MachineInstr &AddrUse : MRI->use_nodbg_instructions(Addr)) {
+        switch (AddrUse.getOpcode()) {
+        default:
+          return false;
+        case LoongArch::LD_B:
+        case LoongArch::LD_H:
+        case LoongArch::LD_W:
+        case LoongArch::LD_D:
+        case LoongArch::LD_BU:
+        case LoongArch::LD_HU:
+        case LoongArch::LD_WU:
+        case LoongArch::LDPTR_W:
+        case LoongArch::LDPTR_D:
+        case LoongArch::FLD_S:
+        case LoongArch::FLD_D:
+        case LoongArch::VLD:
+        case LoongArch::XVLD:
+        case LoongArch::VLDREPL_B:
+        case LoongArch::XVLDREPL_B:
+        case LoongArch::ST_B:
+        case LoongArch::ST_H:
+        case LoongArch::ST_W:
+        case LoongArch::ST_D:
+        case LoongArch::STPTR_W:
+        case LoongArch::STPTR_D:
+        case LoongArch::FST_S:
+        case LoongArch::FST_D:
+        case LoongArch::VST:
+        case LoongArch::XVST:
+          if (!AddMem(AddrUse, Addr))
+            return false;
+          SawMem = true;
+          break;
+        }
+      }
+      if (!SawMem)
+        return false;
+      break;
+    }
+    }
+  }
+  return !Mems.empty();
+}
+
+bool LoongArchMergeBaseOffsetOpt::foldIntoIndexedMemoryOps(
+    MachineInstr &Hi20, MachineInstr &Lo12, MachineInstr *&Lo20,
+    MachineInstr *&Hi12, MachineInstr *&Last) {
+  if (Last || Lo20 || Hi12 ||
+      (Hi20.getOpcode() != LoongArch::PCALAU12I &&
+       Hi20.getOpcode() != LoongArch::PCADDU12I))
+    return false;
+
+  Register DestReg = Lo12.getOperand(0).getReg();
+  if (!DestReg.isVirtual())
+    return false;
+
+  std::optional<int64_t> CommonOffset;
+  SmallVector<MachineInstr *, 8> Mems;
+  if (!collectAddressMemUses(DestReg, nullptr, CommonOffset, Mems))
+    return false;
+
+  int64_t NewOffset = Hi20.getOperand(1).getOffset() + *CommonOffset;
+  if (!ST->is64Bit())
+    NewOffset = SignExtend64<32>(NewOffset);
+  if (!isInt<32>(NewOffset))
+    return false;
+
+  MRI->markUsesInDebugValueAsUndef(DestReg);
+  Hi20.getOperand(1).setOffset(NewOffset);
+  MachineOperand &ImmOp = Lo12.getOperand(2);
+  if (!isPCAddLo(LoongArchII::getDirectFlags(ImmOp)))
+    ImmOp.setOffset(NewOffset);
+  Hi20.getOperand(1).setTargetFlags(
+      LoongArchII::getDirectFlags(Hi20.getOperand(1)));
+  ImmOp.setTargetFlags(LoongArchII::getDirectFlags(ImmOp));
+
+  const LoongArchInstrInfo &TII = *ST->getInstrInfo();
+  for (MachineInstr *MI : Mems) {
+    MI->setDesc(TII.get(getNewOpc(MI->getOpcode(), /*isLarge=*/false)));
+    MI->removeOperand(2);
+    MI->addOperand(ImmOp);
+  }
+
+  MRI->replaceRegWith(DestReg, Hi20.getOperand(0).getReg());
+  Lo12.eraseFromParent();
+  return true;
+}
+
 bool LoongArchMergeBaseOffsetOpt::foldIntoMemoryOps(MachineInstr &Hi20,
                                                     MachineInstr &Lo12,
                                                     MachineInstr *&Lo20,
                                                     MachineInstr *&Hi12,
                                                     MachineInstr *&Last) {
+  if (foldIntoLoopIV(Hi20, Lo12, Lo20, Hi12, Last))
+    return true;
+  if (foldIntoIndexedMemoryOps(Hi20, Lo12, Lo20, Hi12, Last))
+    return true;
+
   Register DestReg =
       Last ? Last->getOperand(0).getReg() : Lo12.getOperand(0).getReg();
 
@@ -869,6 +1132,7 @@ bool LoongArchMergeBaseOffsetOpt::runOnMachineFunction(MachineFunction &Fn) {
 
   bool MadeChange = false;
   MRI = &Fn.getRegInfo();
+  MDT = &getAnalysis<MachineDominatorTreeWrapperPass>().getDomTree();
   for (MachineBasicBlock &MBB : Fn) {
     LLVM_DEBUG(dbgs() << "MBB: " << MBB.getName() << "\n");
     for (MachineInstr &Hi20 : MBB) {

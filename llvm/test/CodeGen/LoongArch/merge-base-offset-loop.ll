@@ -15,11 +15,10 @@ define i64 @sum_ptr(i64 %n) {
 ; CHECK-NEXT:    move $a2, $zero
 ; CHECK-NEXT:    move $a1, $zero
 ; CHECK-NEXT:    pcalau12i $a3, %pc_hi20(arr)
-; CHECK-NEXT:    addi.d $a3, $a3, %pc_lo12(arr)
 ; CHECK-NEXT:    .p2align 4, , 16
 ; CHECK-NEXT:  .LBB0_2: # %loop
 ; CHECK-NEXT:    # =>This Inner Loop Header: Depth=1
-; CHECK-NEXT:    ld.d $a4, $a3, 0
+; CHECK-NEXT:    ld.d $a4, $a3, %pc_lo12(arr)
 ; CHECK-NEXT:    add.d $a1, $a1, $a4
 ; CHECK-NEXT:    addi.d $a2, $a2, 1
 ; CHECK-NEXT:    addi.d $a3, $a3, 8
@@ -59,11 +58,10 @@ define i64 @sum_idx(i64 %n) {
 ; CHECK-NEXT:    move $a2, $zero
 ; CHECK-NEXT:    move $a1, $zero
 ; CHECK-NEXT:    pcalau12i $a3, %pc_hi20(arr)
-; CHECK-NEXT:    addi.d $a3, $a3, %pc_lo12(arr)
 ; CHECK-NEXT:    .p2align 4, , 16
 ; CHECK-NEXT:  .LBB1_2: # %loop
 ; CHECK-NEXT:    # =>This Inner Loop Header: Depth=1
-; CHECK-NEXT:    ld.d $a4, $a3, 0
+; CHECK-NEXT:    ld.d $a4, $a3, %pc_lo12(arr)
 ; CHECK-NEXT:    add.d $a1, $a1, $a4
 ; CHECK-NEXT:    addi.d $a2, $a2, 1
 ; CHECK-NEXT:    addi.d $a3, $a3, 8
@@ -107,11 +105,10 @@ define i32 @sum_i32(i32 %n) {
 ; CHECK-NEXT:    move $a2, $zero
 ; CHECK-NEXT:    move $a0, $zero
 ; CHECK-NEXT:    pcalau12i $a3, %pc_hi20(arr32)
-; CHECK-NEXT:    addi.d $a3, $a3, %pc_lo12(arr32)
 ; CHECK-NEXT:    .p2align 4, , 16
 ; CHECK-NEXT:  .LBB2_2: # %loop
 ; CHECK-NEXT:    # =>This Inner Loop Header: Depth=1
-; CHECK-NEXT:    ld.w $a4, $a3, 0
+; CHECK-NEXT:    ld.w $a4, $a3, %pc_lo12(arr32)
 ; CHECK-NEXT:    add.w $a0, $a0, $a4
 ; CHECK-NEXT:    addi.w $a2, $a2, 1
 ; CHECK-NEXT:    addi.d $a3, $a3, 4
@@ -149,11 +146,10 @@ define double @sum_f64(i64 %n) {
 ; CHECK-NEXT:    move $a1, $zero
 ; CHECK-NEXT:    movgr2fr.d $fa0, $zero
 ; CHECK-NEXT:    pcalau12i $a2, %pc_hi20(arrf)
-; CHECK-NEXT:    addi.d $a2, $a2, %pc_lo12(arrf)
 ; CHECK-NEXT:    .p2align 4, , 16
 ; CHECK-NEXT:  .LBB3_2: # %loop
 ; CHECK-NEXT:    # =>This Inner Loop Header: Depth=1
-; CHECK-NEXT:    fld.d $fa1, $a2, 0
+; CHECK-NEXT:    fld.d $fa1, $a2, %pc_lo12(arrf)
 ; CHECK-NEXT:    fadd.d $fa0, $fa0, $fa1
 ; CHECK-NEXT:    addi.d $a1, $a1, 1
 ; CHECK-NEXT:    addi.d $a2, $a2, 8
@@ -190,13 +186,12 @@ define void @copy_loop(i64 %n) {
 ; CHECK-NEXT:  # %bb.1: # %loop.preheader
 ; CHECK-NEXT:    move $a1, $zero
 ; CHECK-NEXT:    pcalau12i $a2, %pc_hi20(arr)
-; CHECK-NEXT:    addi.d $a2, $a2, %pc_lo12(arr)
 ; CHECK-NEXT:    .p2align 4, , 16
 ; CHECK-NEXT:  .LBB4_2: # %loop
 ; CHECK-NEXT:    # =>This Inner Loop Header: Depth=1
-; CHECK-NEXT:    ld.d $a3, $a2, 0
+; CHECK-NEXT:    ld.d $a3, $a2, %pc_lo12(arr)
 ; CHECK-NEXT:    addi.d $a3, $a3, 1
-; CHECK-NEXT:    st.d $a3, $a2, 0
+; CHECK-NEXT:    st.d $a3, $a2, %pc_lo12(arr)
 ; CHECK-NEXT:    addi.d $a1, $a1, 1
 ; CHECK-NEXT:    addi.d $a2, $a2, 8
 ; CHECK-NEXT:    blt $a1, $a0, .LBB4_2
@@ -229,11 +224,10 @@ define i32 @index_i32(i64 %n) {
 ; CHECK-NEXT:    move $a2, $zero
 ; CHECK-NEXT:    move $a1, $zero
 ; CHECK-NEXT:    pcalau12i $a3, %pc_hi20(arr32)
-; CHECK-NEXT:    addi.d $a3, $a3, %pc_lo12(arr32)
 ; CHECK-NEXT:    .p2align 4, , 16
 ; CHECK-NEXT:  .LBB5_2: # %loop
 ; CHECK-NEXT:    # =>This Inner Loop Header: Depth=1
-; CHECK-NEXT:    ld.w $a4, $a3, 0
+; CHECK-NEXT:    ld.w $a4, $a3, %pc_lo12(arr32)
 ; CHECK-NEXT:    add.w $a1, $a1, $a4
 ; CHECK-NEXT:    addi.d $a2, $a2, 1
 ; CHECK-NEXT:    addi.d $a3, $a3, 4
@@ -314,11 +308,10 @@ define i64 @two_loads(i64 %n) {
 ; CHECK-NEXT:    move $a1, $zero
 ; CHECK-NEXT:    move $a2, $zero
 ; CHECK-NEXT:    pcalau12i $a3, %pc_hi20(arr)
-; CHECK-NEXT:    addi.d $a3, $a3, %pc_lo12(arr)
 ; CHECK-NEXT:    .p2align 4, , 16
 ; CHECK-NEXT:  .LBB7_2: # %loop
 ; CHECK-NEXT:    # =>This Inner Loop Header: Depth=1
-; CHECK-NEXT:    ld.d $a4, $a3, 0
+; CHECK-NEXT:    ld.d $a4, $a3, %pc_lo12(arr)
 ; CHECK-NEXT:    add.d $a2, $a2, $a4
 ; CHECK-NEXT:    addi.d $a1, $a1, 1
 ; CHECK-NEXT:    addi.d $a3, $a3, 8
