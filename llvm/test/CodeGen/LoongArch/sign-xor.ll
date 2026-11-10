@@ -5,24 +5,20 @@
 ; (x < 0) ^ (y < 0) is exactly (x ^ y) < 0, because the sign bit of x ^ y is
 ; the xor of the sign bits. Combining the two sign tests into one comparison
 ; of the xor saves a compare.
-;
-; TODO: A follow-up patch will fold the xor of two sign tests. The CHECK lines
-; are expected to change.
+
 
 define i64 @sign_xor(i64 %x, i64 %y) {
 ; LA32-LABEL: sign_xor:
 ; LA32:       # %bb.0:
-; LA32-NEXT:    slti $a0, $a1, 0
-; LA32-NEXT:    slti $a1, $a3, 0
-; LA32-NEXT:    xor $a0, $a0, $a1
+; LA32-NEXT:    xor $a0, $a1, $a3
+; LA32-NEXT:    srli.w $a0, $a0, 31
 ; LA32-NEXT:    move $a1, $zero
 ; LA32-NEXT:    ret
 ;
 ; LA64-LABEL: sign_xor:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    slti $a0, $a0, 0
-; LA64-NEXT:    slti $a1, $a1, 0
 ; LA64-NEXT:    xor $a0, $a0, $a1
+; LA64-NEXT:    srli.d $a0, $a0, 63
 ; LA64-NEXT:    ret
   %a = icmp slt i64 %x, 0
   %b = icmp slt i64 %y, 0
@@ -34,19 +30,17 @@ define i64 @sign_xor(i64 %x, i64 %y) {
 define i64 @sign_eq(i64 %x, i64 %y) {
 ; LA32-LABEL: sign_eq:
 ; LA32:       # %bb.0:
-; LA32-NEXT:    slti $a0, $a1, 0
-; LA32-NEXT:    slti $a1, $a3, 0
-; LA32-NEXT:    xor $a0, $a0, $a1
-; LA32-NEXT:    xori $a0, $a0, 1
+; LA32-NEXT:    xor $a0, $a1, $a3
+; LA32-NEXT:    nor $a0, $a0, $zero
+; LA32-NEXT:    srli.w $a0, $a0, 31
 ; LA32-NEXT:    move $a1, $zero
 ; LA32-NEXT:    ret
 ;
 ; LA64-LABEL: sign_eq:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    slti $a0, $a0, 0
-; LA64-NEXT:    slti $a1, $a1, 0
 ; LA64-NEXT:    xor $a0, $a0, $a1
-; LA64-NEXT:    xori $a0, $a0, 1
+; LA64-NEXT:    nor $a0, $a0, $zero
+; LA64-NEXT:    srli.d $a0, $a0, 63
 ; LA64-NEXT:    ret
   %a = icmp slt i64 %x, 0
   %b = icmp slt i64 %y, 0
@@ -58,9 +52,8 @@ define i64 @sign_eq(i64 %x, i64 %y) {
 define void @sign_xor_branch(i64 %x, i64 %y, ptr %p, ptr %q) {
 ; LA32-LABEL: sign_xor_branch:
 ; LA32:       # %bb.0:
-; LA32-NEXT:    slti $a0, $a1, 0
-; LA32-NEXT:    slti $a1, $a3, 0
-; LA32-NEXT:    beq $a0, $a1, .LBB2_2
+; LA32-NEXT:    xor $a0, $a1, $a3
+; LA32-NEXT:    bgez $a0, .LBB2_2
 ; LA32-NEXT:  # %bb.1: # %t
 ; LA32-NEXT:    st.w $zero, $a4, 4
 ; LA32-NEXT:    ori $a0, $zero, 1
@@ -74,9 +67,8 @@ define void @sign_xor_branch(i64 %x, i64 %y, ptr %p, ptr %q) {
 ;
 ; LA64-LABEL: sign_xor_branch:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    slti $a0, $a0, 0
-; LA64-NEXT:    slti $a1, $a1, 0
-; LA64-NEXT:    beq $a0, $a1, .LBB2_2
+; LA64-NEXT:    xor $a0, $a0, $a1
+; LA64-NEXT:    bgez $a0, .LBB2_2
 ; LA64-NEXT:  # %bb.1: # %t
 ; LA64-NEXT:    ori $a0, $zero, 1
 ; LA64-NEXT:    st.d $a0, $a2, 0
@@ -116,4 +108,44 @@ define i64 @sign_and(i64 %x, i64 %y) {
   %c = and i1 %a, %b
   %r = zext i1 %c to i64
   ret i64 %r
+}
+
+define void @sign_eq_branch(i64 %x, i64 %y, ptr %p, ptr %q) {
+; LA32-LABEL: sign_eq_branch:
+; LA32:       # %bb.0:
+; LA32-NEXT:    xor $a0, $a1, $a3
+; LA32-NEXT:    bltz $a0, .LBB4_2
+; LA32-NEXT:  # %bb.1: # %t
+; LA32-NEXT:    st.w $zero, $a4, 4
+; LA32-NEXT:    ori $a0, $zero, 1
+; LA32-NEXT:    st.w $a0, $a4, 0
+; LA32-NEXT:    ret
+; LA32-NEXT:  .LBB4_2: # %f
+; LA32-NEXT:    st.w $zero, $a5, 4
+; LA32-NEXT:    ori $a0, $zero, 2
+; LA32-NEXT:    st.w $a0, $a5, 0
+; LA32-NEXT:    ret
+;
+; LA64-LABEL: sign_eq_branch:
+; LA64:       # %bb.0:
+; LA64-NEXT:    xor $a0, $a0, $a1
+; LA64-NEXT:    bltz $a0, .LBB4_2
+; LA64-NEXT:  # %bb.1: # %t
+; LA64-NEXT:    ori $a0, $zero, 1
+; LA64-NEXT:    st.d $a0, $a2, 0
+; LA64-NEXT:    ret
+; LA64-NEXT:  .LBB4_2: # %f
+; LA64-NEXT:    ori $a0, $zero, 2
+; LA64-NEXT:    st.d $a0, $a3, 0
+; LA64-NEXT:    ret
+  %a = icmp slt i64 %x, 0
+  %b = icmp slt i64 %y, 0
+  %c = icmp eq i1 %a, %b
+  br i1 %c, label %t, label %f
+t:
+  store i64 1, ptr %p
+  ret void
+f:
+  store i64 2, ptr %q
+  ret void
 }

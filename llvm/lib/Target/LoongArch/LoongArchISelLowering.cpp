@@ -8744,6 +8744,215 @@ static bool foldShiftedCompare(SDValue &LHS, SDValue &RHS, ISD::CondCode &CC,
   return false;
 }
 
+// Fold an equality compare of two sign tests into a sign test of their xor:
+//   (X < 0) == (Y < 0)  ->  (X ^ Y) >= 0
+//   (X < 0) != (Y < 0)  ->  (X ^ Y) < 0
+static SDValue foldSignTestEquality(SDNode *N, SelectionDAG &DAG) {
+  ISD::CondCode CC = cast<CondCodeSDNode>(N->getOperand(2))->get();
+  if (CC != ISD::SETEQ && CC != ISD::SETNE)
+    return SDValue();
+
+  auto IsSignTest = [](SDValue V) {
+    return V.getOpcode() == ISD::SETCC &&
+           cast<CondCodeSDNode>(V.getOperand(2))->get() == ISD::SETLT &&
+           isNullConstant(V.getOperand(1)) && V.hasOneUse();
+  };
+
+  SDValue A = N->getOperand(0);
+  SDValue B = N->getOperand(1);
+  if (!IsSignTest(A) || !IsSignTest(B) || A.getValueType() != B.getValueType())
+    return SDValue();
+
+  SDValue X = A.getOperand(0);
+  SDValue Y = B.getOperand(0);
+  if (X.getValueType() != Y.getValueType())
+    return SDValue();
+
+  SDLoc DL(N);
+  SDValue Xor = DAG.getNode(ISD::XOR, DL, X.getValueType(), X, Y);
+  ISD::CondCode NewCC = CC == ISD::SETEQ ? ISD::SETGE : ISD::SETLT;
+  return DAG.getSetCC(DL, N->getValueType(0), Xor,
+                      DAG.getConstant(0, DL, X.getValueType()), NewCC);
+}
+
+// Fold a compare of a ctlz/cttz result when only the predicate is needed, so
+// the count instruction disappears:
+//   ctlz(x) == 0    ->  x <s 0
+//   ctlz(x) == BW   ->  x == 0
+//   ctlz(x) >= C    ->  (x u>> (BW - C)) == 0
+//   ctlz(x) <  C    ->  (x u>> (BW - C)) != 0
+//   cttz(x) == 0    ->  x & 1
+//   cttz(x) >= C    ->  (x & ((1 << C) - 1)) == 0
+//   cttz(x) <  C    ->  (x & ((1 << C) - 1)) != 0
+static SDValue combineCountZerosCompare(SDNode *N, SelectionDAG &DAG,
+                                        const LoongArchSubtarget &Subtarget) {
+  EVT VT = N->getValueType(0);
+  if (VT != Subtarget.getGRLenVT())
+    return SDValue();
+
+  SDValue LHS = N->getOperand(0);
+  unsigned Opc = LHS.getOpcode();
+  if (Opc != ISD::CTLZ && Opc != ISD::CTTZ)
+    return SDValue();
+  if (!LHS.hasOneUse())
+    return SDValue();
+
+  auto *RHSC = dyn_cast<ConstantSDNode>(N->getOperand(1));
+  if (!RHSC)
+    return SDValue();
+
+  SDValue Src = LHS.getOperand(0);
+  EVT OpVT = Src.getValueType();
+  if (OpVT != Subtarget.getGRLenVT())
+    return SDValue();
+
+  unsigned BW = OpVT.getSizeInBits();
+  uint64_t C = RHSC->getZExtValue();
+  if (C > BW)
+    return SDValue();
+
+  ISD::CondCode CC = cast<CondCodeSDNode>(N->getOperand(2))->get();
+  SDLoc DL(N);
+  SDValue Zero = DAG.getConstant(0, DL, OpVT);
+
+  if (Opc == ISD::CTLZ) {
+    if ((CC == ISD::SETEQ || CC == ISD::SETNE) && C == 0)
+      return DAG.getSetCC(DL, VT, Src, Zero,
+                          CC == ISD::SETEQ ? ISD::SETLT : ISD::SETGE);
+    if ((CC == ISD::SETEQ || CC == ISD::SETNE) && C == BW)
+      return DAG.getSetCC(DL, VT, Src, Zero, CC);
+  } else if (CC == ISD::SETEQ && C == 0) {
+    // cttz(x) == 0 is bit 0.
+    return DAG.getNode(ISD::AND, DL, VT, Src, DAG.getConstant(1, DL, VT));
+  } else if ((CC == ISD::SETEQ || CC == ISD::SETNE) && C == BW) {
+    // cttz(x) == BW only when x is zero.
+    return DAG.getSetCC(DL, VT, Src, Zero, CC);
+  }
+
+  // Normalize the remaining inequalities to a threshold T and whether the
+  // predicate is "count >= T" (all of the T bits zero) or "count < T" (at
+  // least one of them set).
+  uint64_t T;
+  bool CountGE;
+  if (CC == ISD::SETULT || CC == ISD::SETLT) {
+    T = C;
+    CountGE = false;
+  } else if (CC == ISD::SETULE || CC == ISD::SETLE) {
+    T = C + 1;
+    CountGE = false;
+  } else if (CC == ISD::SETUGT || CC == ISD::SETGT) {
+    T = C + 1;
+    CountGE = true;
+  } else if (CC == ISD::SETUGE || CC == ISD::SETGE) {
+    T = C;
+    CountGE = true;
+  } else {
+    return SDValue();
+  }
+  if (T == 0 || T > BW)
+    return SDValue();
+
+  ISD::CondCode NewCC = CountGE ? ISD::SETEQ : ISD::SETNE;
+  if (Opc == ISD::CTLZ) {
+    // ctlz(x) >= T: the top T bits of x are zero.
+    SDValue High = DAG.getNode(ISD::SRL, DL, OpVT, Src,
+                               DAG.getConstant(BW - T, DL, OpVT));
+    return DAG.getSetCC(DL, VT, High, Zero, NewCC);
+  }
+  // cttz(x) >= T: the low T bits of x are zero.
+  APInt Mask = T == BW ? APInt::getAllOnes(BW) : APInt::getLowBitsSet(BW, T);
+  SDValue Low = DAG.getNode(ISD::AND, DL, OpVT, Src,
+                            DAG.getConstant(Mask, DL, OpVT));
+  return DAG.getSetCC(DL, VT, Low, Zero, NewCC);
+}
+
+// (X & (1 << K)) != 0 is bit K of X. bstrpick leaves the bit in place as a
+// 0/1 value, so the compare against zero is redundant.
+static SDValue combineSingleBitTest(SDNode *N, SelectionDAG &DAG,
+                                    const LoongArchSubtarget &Subtarget) {
+  if (!Subtarget.has32S())
+    return SDValue();
+
+  EVT VT = N->getValueType(0);
+  if (VT != Subtarget.getGRLenVT())
+    return SDValue();
+
+  ISD::CondCode CC = cast<CondCodeSDNode>(N->getOperand(2))->get();
+  if (CC != ISD::SETNE || !isNullConstant(N->getOperand(1)))
+    return SDValue();
+
+  SDValue LHS = N->getOperand(0);
+
+  // foldMaskedCompareToBitfield has already turned a masked compare into a
+  // bitfield extract; a single-bit extract is the boolean itself.
+  if (LHS.getOpcode() == LoongArchISD::BSTRPICK) {
+    auto *MsbC = dyn_cast<ConstantSDNode>(LHS.getOperand(1));
+    auto *LsbC = dyn_cast<ConstantSDNode>(LHS.getOperand(2));
+    if (MsbC && LsbC && MsbC->getZExtValue() == LsbC->getZExtValue())
+      return LHS;
+    return SDValue();
+  }
+
+  if (LHS.getOpcode() != ISD::AND || !LHS.hasOneUse())
+    return SDValue();
+
+  auto *MaskC = dyn_cast<ConstantSDNode>(LHS.getOperand(1));
+  if (!MaskC || !isPowerOf2_64(MaskC->getZExtValue()))
+    return SDValue();
+
+  unsigned Bit = Log2_64(MaskC->getZExtValue());
+  // Bit 0 already folds to a plain andi.
+  if (Bit == 0)
+    return SDValue();
+  SDLoc DL(N);
+  return DAG.getNode(LoongArchISD::BSTRPICK, DL, VT, LHS.getOperand(0),
+                     DAG.getConstant(Bit, DL, Subtarget.getGRLenVT()),
+                     DAG.getConstant(Bit, DL, Subtarget.getGRLenVT()));
+}
+
+// Fold a compare of a ctpop result when only the predicate is needed. The
+// population count is normally expanded into a vector sequence, so replacing
+// it with a zero test saves several instructions:
+//   ctpop(x) == 0  ->  x == 0
+//   ctpop(x) != 0  ->  x != 0
+//   ctpop(x) == BW ->  x == -1
+static SDValue combineCtpopCompare(SDNode *N, SelectionDAG &DAG,
+                                   const LoongArchSubtarget &Subtarget) {
+  EVT VT = N->getValueType(0);
+  if (VT != Subtarget.getGRLenVT())
+    return SDValue();
+
+  SDValue LHS = N->getOperand(0);
+  if (LHS.getOpcode() != ISD::CTPOP || !LHS.hasOneUse())
+    return SDValue();
+
+  SDValue Src = LHS.getOperand(0);
+  EVT OpVT = Src.getValueType();
+  if (OpVT != Subtarget.getGRLenVT())
+    return SDValue();
+
+  auto *RHSC = dyn_cast<ConstantSDNode>(N->getOperand(1));
+  if (!RHSC)
+    return SDValue();
+
+  uint64_t C = RHSC->getZExtValue();
+  unsigned BW = OpVT.getSizeInBits();
+  ISD::CondCode CC = cast<CondCodeSDNode>(N->getOperand(2))->get();
+  SDLoc DL(N);
+  SDValue Zero = DAG.getConstant(0, DL, OpVT);
+
+  if (C == 0) {
+    if (CC == ISD::SETEQ || CC == ISD::SETLE || CC == ISD::SETULE)
+      return DAG.getSetCC(DL, VT, Src, Zero, ISD::SETEQ);
+    if (CC == ISD::SETNE || CC == ISD::SETGT || CC == ISD::SETUGT)
+      return DAG.getSetCC(DL, VT, Src, Zero, ISD::SETNE);
+    return SDValue();
+  }
+  if (C == BW && (CC == ISD::SETEQ || CC == ISD::SETNE))
+    return DAG.getSetCC(DL, VT, Src, DAG.getAllOnesConstant(DL, OpVT), CC);
+  return SDValue();
+}
+
 static SDValue performSETCCCombine(SDNode *N, SelectionDAG &DAG,
                                    TargetLowering::DAGCombinerInfo &DCI,
                                    const LoongArchSubtarget &Subtarget) {
@@ -8751,6 +8960,15 @@ static SDValue performSETCCCombine(SDNode *N, SelectionDAG &DAG,
     return V;
 
   ISD::CondCode CC = N->getOperandCondCode(2);
+
+  if (SDValue V = foldSignTestEquality(N, DAG))
+    return V;
+  if (SDValue V = combineCountZerosCompare(N, DAG, Subtarget))
+    return V;
+  if (SDValue V = combineCtpopCompare(N, DAG, Subtarget))
+    return V;
+  if (SDValue V = combineSingleBitTest(N, DAG, Subtarget))
+    return V;
 
   {
     SDValue LHS = N->getOperand(0);
@@ -9238,6 +9456,29 @@ static bool combine_CC(SDValue &LHS, SDValue &RHS, SDValue &CC, const SDLoc &DL,
 
     CC = DAG.getCondCode(CCVal);
     return true;
+  }
+
+  // Fold ((xor (setcc X, 0, slt), (setcc Y, 0, slt)), 0, eq/ne) into a sign
+  // test of X ^ Y: the sign bit of the xor is the xor of the sign bits, so
+  // the two compares collapse into one xor and branch.
+  if (isNullConstant(RHS) && LHS.getOpcode() == ISD::XOR &&
+      ISD::isIntEqualitySetCC(CCVal)) {
+    SDValue A = LHS.getOperand(0);
+    SDValue B = LHS.getOperand(1);
+    auto IsSignTest = [](SDValue V) {
+      return V.getOpcode() == ISD::SETCC &&
+             cast<CondCodeSDNode>(V.getOperand(2))->get() == ISD::SETLT &&
+             isNullConstant(V.getOperand(1)) && V.hasOneUse();
+    };
+    if (IsSignTest(A) && IsSignTest(B) &&
+        A.getOperand(0).getValueType() == B.getOperand(0).getValueType()) {
+      // Sign bits differ exactly when X ^ Y is negative.
+      CCVal = CCVal == ISD::SETEQ ? ISD::SETGE : ISD::SETLT;
+      LHS = DAG.getNode(ISD::XOR, DL, A.getOperand(0).getValueType(),
+                        A.getOperand(0), B.getOperand(0));
+      CC = DAG.getCondCode(CCVal);
+      return true;
+    }
   }
 
   // Fold ((xor X, Y), 0, eq/ne) -> (X, Y, eq/ne) when both operands are
@@ -10877,6 +11118,10 @@ performSIGN_EXTEND_INREGCombine(SDNode *N, TargetLowering::DAGCombinerInfo &DCI,
          isNullConstant(User->getOperand(0))))
       return SDValue();
   }
+  // A value that already has 33 sign bits is sign-extended from bit 31, so
+  // sign-extending from i32 is a no-op.
+  if (VT == MVT::i64 && SrcVT == MVT::i32 && DAG.ComputeNumSignBits(Src) >= 33)
+    return Src;
 
   // Fold (sext_inreg (shl X, Y), i32) -> (sll.w X, Y) iff Y u< 32.
   if (DCI.isAfterLegalizeDAG() && Subtarget.is64Bit() && SrcVT == MVT::i32 &&
@@ -10998,6 +11243,34 @@ performSIGN_EXTEND_INREGCombine(SDNode *N, TargetLowering::DAGCombinerInfo &DCI,
   return SDValue();
 }
 
+// Fold (X < 0) ^ (Y < 0) into (X ^ Y) < 0: the sign bit of X ^ Y is the xor
+// of the sign bits, so the two sign tests collapse into one comparison.
+static SDValue foldSignBitXor(SDNode *N, SelectionDAG &DAG) {
+  assert(N->getOpcode() == ISD::XOR && "Unexpected opcode");
+
+  auto IsSignTest = [](SDValue V) {
+    if (V.getOpcode() != ISD::SETCC)
+      return false;
+    return cast<CondCodeSDNode>(V.getOperand(2))->get() == ISD::SETLT &&
+           isNullConstant(V.getOperand(1));
+  };
+
+  SDValue A = N->getOperand(0);
+  SDValue B = N->getOperand(1);
+  if (!IsSignTest(A) || !IsSignTest(B) || !A.hasOneUse() || !B.hasOneUse())
+    return SDValue();
+
+  SDValue X = A.getOperand(0);
+  SDValue Y = B.getOperand(0);
+  if (X.getValueType() != Y.getValueType())
+    return SDValue();
+
+  SDLoc DL(N);
+  SDValue Xor = DAG.getNode(ISD::XOR, DL, X.getValueType(), X, Y);
+  return DAG.getSetCC(DL, N->getValueType(0), Xor,
+                      DAG.getConstant(0, DL, X.getValueType()), ISD::SETLT);
+}
+
 SDValue LoongArchTargetLowering::PerformDAGCombine(SDNode *N,
                                                    DAGCombinerInfo &DCI) const {
   SelectionDAG &DAG = DCI.DAG;
@@ -11011,6 +11284,8 @@ SDValue LoongArchTargetLowering::PerformDAGCombine(SDNode *N,
   case ISD::OR:
     return performORCombine(N, DAG, DCI, Subtarget);
   case ISD::XOR:
+    if (SDValue V = foldSignBitXor(N, DAG))
+      return V;
     return performXORCombine(N, DAG, Subtarget);
   case ISD::SETCC:
     return performSETCCCombine(N, DAG, DCI, Subtarget);

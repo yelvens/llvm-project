@@ -12,9 +12,7 @@
 ;   cttz(x) == 0    ->  x & 1
 ;   cttz(x) >= C    ->  (x & ((1 << C) - 1)) == 0
 ;   cttz(x) <  C    ->  (x & ((1 << C) - 1)) != 0
-;
-; TODO: A follow-up patch will fold these comparisons. The CHECK lines for
-; ctlz_eq_zero, ctlz_eq_bw, cttz_eq_zero and cttz_ge are expected to change.
+
 
 define i64 @ctlz_eq_zero(i64 %x) {
 ; LA32-LABEL: ctlz_eq_zero:
@@ -83,8 +81,7 @@ define i64 @ctlz_eq_zero(i64 %x) {
 ;
 ; LA64-LABEL: ctlz_eq_zero:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    clz.d $a0, $a0
-; LA64-NEXT:    sltui $a0, $a0, 1
+; LA64-NEXT:    slti $a0, $a0, 0
 ; LA64-NEXT:    ret
   %c = call i64 @llvm.ctlz.i64(i64 %x, i1 false)
   %r = icmp eq i64 %c, 0
@@ -160,8 +157,6 @@ define i64 @ctlz_eq_bw(i64 %x) {
 ;
 ; LA64-LABEL: ctlz_eq_bw:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    clz.d $a0, $a0
-; LA64-NEXT:    addi.d $a0, $a0, -64
 ; LA64-NEXT:    sltui $a0, $a0, 1
 ; LA64-NEXT:    ret
   %c = call i64 @llvm.ctlz.i64(i64 %x, i1 false)
@@ -237,8 +232,8 @@ define i64 @ctlz_lt8(i64 %x) {
 ;
 ; LA64-LABEL: ctlz_lt8:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    clz.d $a0, $a0
-; LA64-NEXT:    sltui $a0, $a0, 8
+; LA64-NEXT:    srli.d $a0, $a0, 56
+; LA64-NEXT:    sltu $a0, $zero, $a0
 ; LA64-NEXT:    ret
   %c = call i64 @llvm.ctlz.i64(i64 %x, i1 false)
   %r = icmp ult i64 %c, 8
@@ -283,8 +278,7 @@ define i64 @cttz_eq_zero(i64 %x) {
 ;
 ; LA64-LABEL: cttz_eq_zero:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    ctz.d $a0, $a0
-; LA64-NEXT:    sltui $a0, $a0, 1
+; LA64-NEXT:    andi $a0, $a0, 1
 ; LA64-NEXT:    ret
   %c = call i64 @llvm.cttz.i64(i64 %x, i1 false)
   %r = icmp eq i64 %c, 0
@@ -330,9 +324,8 @@ define i64 @cttz_ge8(i64 %x) {
 ;
 ; LA64-LABEL: cttz_ge8:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    ctz.d $a0, $a0
-; LA64-NEXT:    sltui $a0, $a0, 8
-; LA64-NEXT:    xori $a0, $a0, 1
+; LA64-NEXT:    andi $a0, $a0, 255
+; LA64-NEXT:    sltui $a0, $a0, 1
 ; LA64-NEXT:    ret
   %c = call i64 @llvm.cttz.i64(i64 %x, i1 false)
   %r = icmp uge i64 %c, 8
@@ -377,8 +370,8 @@ define i64 @cttz_lt8(i64 %x) {
 ;
 ; LA64-LABEL: cttz_lt8:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    ctz.d $a0, $a0
-; LA64-NEXT:    sltui $a0, $a0, 8
+; LA64-NEXT:    andi $a0, $a0, 255
+; LA64-NEXT:    sltu $a0, $zero, $a0
 ; LA64-NEXT:    ret
   %c = call i64 @llvm.cttz.i64(i64 %x, i1 false)
   %r = icmp ult i64 %c, 8
@@ -424,9 +417,7 @@ define i64 @cttz_ge_bw(i64 %x) {
 ;
 ; LA64-LABEL: cttz_ge_bw:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    ctz.d $a0, $a0
-; LA64-NEXT:    sltui $a0, $a0, 64
-; LA64-NEXT:    xori $a0, $a0, 1
+; LA64-NEXT:    sltui $a0, $a0, 1
 ; LA64-NEXT:    ret
   %c = call i64 @llvm.cttz.i64(i64 %x, i1 false)
   %r = icmp uge i64 %c, 64
@@ -480,9 +471,8 @@ define void @cttz_ge8_branch(i64 %x, ptr %p, ptr %q) {
 ;
 ; LA64-LABEL: cttz_ge8_branch:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    ctz.d $a0, $a0
-; LA64-NEXT:    ori $a3, $zero, 8
-; LA64-NEXT:    bltu $a0, $a3, .LBB7_2
+; LA64-NEXT:    andi $a0, $a0, 255
+; LA64-NEXT:    bnez $a0, .LBB7_2
 ; LA64-NEXT:  # %bb.1: # %t
 ; LA64-NEXT:    ori $a0, $zero, 1
 ; LA64-NEXT:    st.d $a0, $a1, 0

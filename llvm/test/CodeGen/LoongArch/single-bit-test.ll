@@ -5,9 +5,7 @@
 ; Testing a single bit as a boolean only needs the bit extracted into a 0/1
 ; value: bstrpick leaves the bit in place, so the compare against zero is
 ; redundant.
-;
-; TODO: A follow-up patch will fold the compare away. The CHECK lines for the
-; non-zero tests are expected to change.
+
 
 define i64 @bit1_ne(i64 %x) {
 ; LA32-LABEL: bit1_ne:
@@ -20,7 +18,6 @@ define i64 @bit1_ne(i64 %x) {
 ; LA64-LABEL: bit1_ne:
 ; LA64:       # %bb.0:
 ; LA64-NEXT:    bstrpick.d $a0, $a0, 1, 1
-; LA64-NEXT:    sltu $a0, $zero, $a0
 ; LA64-NEXT:    ret
   %a = and i64 %x, 2
   %c = icmp ne i64 %a, 0
@@ -40,7 +37,6 @@ define i64 @bit12_ne(i64 %x) {
 ; LA64-LABEL: bit12_ne:
 ; LA64:       # %bb.0:
 ; LA64-NEXT:    bstrpick.d $a0, $a0, 12, 12
-; LA64-NEXT:    sltu $a0, $zero, $a0
 ; LA64-NEXT:    ret
   %a = and i64 %x, 4096
   %c = icmp ne i64 %a, 0
