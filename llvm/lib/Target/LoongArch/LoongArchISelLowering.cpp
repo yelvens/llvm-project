@@ -7057,9 +7057,110 @@ static SDValue combineDeMorganOfBoolean(SDNode *N, SelectionDAG &DAG) {
   return DAG.getNode(ISD::XOR, DL, VT, Logic, DAG.getConstant(1, DL, VT));
 }
 
+// A mask applied after a shift that is fed by a load hides the fact that only
+// the low bits of the loaded value are live: after the shift, the bits the
+// mask keeps are exactly a zero extended ld.b/ld.h/ld.w. The generic load
+// combine cannot look through the shift, so apply the mask to the loaded value
+// before the shift to let the load be narrowed, turning e.g.
+//   ld.hu + slli.d + andi
+// into
+//   ld.bu + slli.d
+static SDValue combineNarrowableShiftedLoad(SDNode *N, SelectionDAG &DAG) {
+  EVT VT = N->getValueType(0);
+  if (!VT.isScalarInteger())
+    return SDValue();
+
+  SDValue N0 = N->getOperand(0);
+  if (N0.getOpcode() != ISD::SHL || !N0.hasOneUse() ||
+      N0.getOperand(0).getOpcode() != ISD::LOAD)
+    return SDValue();
+
+  auto *ShiftC = dyn_cast<ConstantSDNode>(N0.getOperand(1));
+  auto *MaskC = dyn_cast<ConstantSDNode>(N->getOperand(1));
+  if (!ShiftC || !MaskC)
+    return SDValue();
+
+  unsigned ShiftAmt = ShiftC->getZExtValue();
+  if (ShiftAmt >= VT.getSizeInBits())
+    return SDValue();
+
+  // The bits of the loaded value that survive both the shift and the mask.
+  APInt InnerMask = MaskC->getAPIntValue().lshr(ShiftAmt);
+  if (InnerMask != 0xff && InnerMask != 0xffff && InnerMask != 0xffffffff)
+    return SDValue();
+
+  SDLoc DL(N);
+  SDValue Masked = DAG.getNode(ISD::AND, DL, VT, N0.getOperand(0),
+                               DAG.getConstant(InnerMask, DL, VT));
+  return DAG.getNode(ISD::SHL, DL, VT, Masked, N0.getOperand(1));
+}
+
+// Fold (X << C) & (Mask << C) into (X & Mask) << C when Mask is a low
+// contiguous field, i.e. the AND constant is a shifted mask whose index is C.
+// The shifted value then feeds a cheaper mask and is shifted once, instead of
+// shifting, extracting the field and shifting it back.
+static SDValue combineShiftedMaskWithShift(SDNode *N, SelectionDAG &DAG,
+                                            const LoongArchSubtarget &Subtarget) {
+  EVT VT = N->getValueType(0);
+  if (!Subtarget.has32S() || !VT.isScalarInteger() ||
+      !N->getOperand(0).hasOneUse())
+    return SDValue();
+
+  // An OR of an AND-of-SHL is the bstrins pattern; leave it alone so the
+  // single bstrins is still formed. A shift amount only uses the low bits of
+  // the value, so masking it before the shift can be redundant and folding
+  // would add an instruction.
+  for (SDNode *U : N->users()) {
+    if (U->getOpcode() == ISD::OR)
+      return SDValue();
+    if (U->getNumOperands() > 1 && U->getOperand(1).getNode() == N &&
+        (U->getOpcode() == ISD::SHL || U->getOpcode() == ISD::SRL ||
+         U->getOpcode() == ISD::SRA || U->getOpcode() == LoongArchISD::SLL_W ||
+         U->getOpcode() == LoongArchISD::SRL_W ||
+         U->getOpcode() == LoongArchISD::SRA_W ||
+         U->getOpcode() == LoongArchISD::ROTR_W))
+      return SDValue();
+  }
+
+  SDValue Shl = N->getOperand(0);
+  if (Shl.getOpcode() != ISD::SHL)
+    return SDValue();
+
+  auto *ShC = dyn_cast<ConstantSDNode>(Shl.getOperand(1));
+  auto *MaskC = dyn_cast<ConstantSDNode>(N->getOperand(1));
+  if (!ShC || !MaskC)
+    return SDValue();
+
+  unsigned BW = VT.getSizeInBits();
+  unsigned C = ShC->getZExtValue();
+  unsigned Idx, Len;
+  // Only do this when the AND constant does not fit an ANDI: otherwise
+  // slli + andi is already two instructions and folding can force an extra
+  // shift back when the masked value is also used on its own.
+  if (C == 0 || C >= BW || isUInt<12>(MaskC->getZExtValue()) ||
+      !isShiftedMask_64(MaskC->getZExtValue(), Idx, Len) || Idx != C ||
+      Idx + Len > BW)
+    return SDValue();
+
+  SDLoc DL(N);
+  // Use a target bstrpick node rather than an AND: the generic demanded-bits
+  // simplification rewrites (shl (and X, M), C) back into
+  // (and (shl X, C), M << C), which would make the two folds loop.
+  SDValue Picked =
+      DAG.getNode(LoongArchISD::BSTRPICK, DL, VT, Shl.getOperand(0),
+                  DAG.getConstant(Len - 1, DL, Subtarget.getGRLenVT()),
+                  DAG.getConstant(0, DL, Subtarget.getGRLenVT()));
+  return DAG.getNode(ISD::SHL, DL, VT, Picked, Shl.getOperand(1));
+}
+
 static SDValue performANDCombine(SDNode *N, SelectionDAG &DAG,
                                  TargetLowering::DAGCombinerInfo &DCI,
                                  const LoongArchSubtarget &Subtarget) {
+  // Apply a mask that follows a shift to the value the shift is fed by, so
+  // that a load hidden behind the shift can be narrowed.
+  if (SDValue V = combineNarrowableShiftedLoad(N, DAG))
+    return V;
+
   // (and (setne x, C), (setne x, C + 1)) -> (setuge (add x, -C), 2), the
   // complement of the or-of-seteq fold.
   if (SDValue V = combineEqSetCCRange(N, DAG, /*IsAnd=*/true,
@@ -7076,6 +7177,9 @@ static SDValue performANDCombine(SDNode *N, SelectionDAG &DAG,
 
   if (DCI.isBeforeLegalizeOps())
     return SDValue();
+
+  if (SDValue V = combineShiftedMaskWithShift(N, DAG, Subtarget))
+    return V;
 
   SDValue FirstOperand = N->getOperand(0);
   SDValue SecondOperand = N->getOperand(1);

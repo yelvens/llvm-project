@@ -3,29 +3,23 @@
 ; RUN: llc --mtriple=loongarch64 < %s | FileCheck %s --check-prefix=LA64
 
 ; A mask applied after a shift that is fed by a load hides the fact that only
-; the low bits of the loaded value are live: the masked-in bits are exactly a
-; zero extended ld.b/ld.h/ld.w. Commuting the mask through the shift lets the
-; load be narrowed, saving the shift and the mask.
-;
-; TODO: A follow-up patch will apply the mask to the load before the shift, so
-; narrow_to_lbu/bhu/bwu will use ld.bu/ld.hu/ld.wu and lose the extra constant
-; mask. Their CHECK lines are expected to change.
+; the low bits of the loaded value are live: the bits the mask keeps are
+; exactly a zero extended ld.b/ld.h/ld.w. Apply the mask to the loaded value
+; before the shift to let the load be narrowed; the shift then usually folds
+; into the address computation.
 
 define ptr @narrow_to_lbu(ptr %a, ptr %b) {
 ; LA32-LABEL: narrow_to_lbu:
 ; LA32:       # %bb.0:
-; LA32-NEXT:    ld.hu $a0, $a0, 0
+; LA32-NEXT:    ld.bu $a0, $a0, 0
 ; LA32-NEXT:    slli.w $a0, $a0, 4
-; LA32-NEXT:    andi $a0, $a0, 4080
 ; LA32-NEXT:    add.w $a0, $a1, $a0
 ; LA32-NEXT:    ret
 ;
 ; LA64-LABEL: narrow_to_lbu:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    ld.hu $a0, $a0, 0
-; LA64-NEXT:    slli.d $a0, $a0, 4
-; LA64-NEXT:    andi $a0, $a0, 4080
-; LA64-NEXT:    add.d $a0, $a1, $a0
+; LA64-NEXT:    ld.bu $a0, $a0, 0
+; LA64-NEXT:    alsl.d $a0, $a0, $a1, 4
 ; LA64-NEXT:    ret
   %1 = load i16, ptr %a, align 2
   %2 = shl i16 %1, 1
@@ -38,19 +32,14 @@ define ptr @narrow_to_lbu(ptr %a, ptr %b) {
 define ptr @narrow_to_lhu(ptr %a, ptr %b) {
 ; LA32-LABEL: narrow_to_lhu:
 ; LA32:       # %bb.0:
-; LA32-NEXT:    ld.w $a0, $a0, 0
+; LA32-NEXT:    ld.hu $a0, $a0, 0
 ; LA32-NEXT:    slli.w $a0, $a0, 4
-; LA32-NEXT:    lu12i.w $a2, 255
-; LA32-NEXT:    ori $a2, $a2, 4080
-; LA32-NEXT:    and $a0, $a0, $a2
 ; LA32-NEXT:    add.w $a0, $a1, $a0
 ; LA32-NEXT:    ret
 ;
 ; LA64-LABEL: narrow_to_lhu:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    ld.wu $a0, $a0, 0
-; LA64-NEXT:    slli.d $a0, $a0, 4
-; LA64-NEXT:    bstrpick.d $a0, $a0, 19, 4
+; LA64-NEXT:    ld.hu $a0, $a0, 0
 ; LA64-NEXT:    alsl.d $a0, $a0, $a1, 4
 ; LA64-NEXT:    ret
   %1 = load i32, ptr %a, align 4
@@ -71,9 +60,7 @@ define i64 @narrow_to_lwu(ptr %a) {
 ;
 ; LA64-LABEL: narrow_to_lwu:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    ld.d $a0, $a0, 0
-; LA64-NEXT:    slli.d $a0, $a0, 1
-; LA64-NEXT:    bstrpick.d $a0, $a0, 32, 1
+; LA64-NEXT:    ld.wu $a0, $a0, 0
 ; LA64-NEXT:    slli.d $a0, $a0, 1
 ; LA64-NEXT:    ret
   %1 = load i64, ptr %a, align 8
@@ -85,19 +72,14 @@ define i64 @narrow_to_lwu(ptr %a) {
 define i64 @narrow_plain_and(ptr %a) {
 ; LA32-LABEL: narrow_plain_and:
 ; LA32:       # %bb.0:
-; LA32-NEXT:    ld.w $a0, $a0, 0
+; LA32-NEXT:    ld.hu $a0, $a0, 0
 ; LA32-NEXT:    slli.w $a0, $a0, 8
-; LA32-NEXT:    lu12i.w $a1, 4095
-; LA32-NEXT:    ori $a1, $a1, 3840
-; LA32-NEXT:    and $a0, $a0, $a1
 ; LA32-NEXT:    move $a1, $zero
 ; LA32-NEXT:    ret
 ;
 ; LA64-LABEL: narrow_plain_and:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    ld.d $a0, $a0, 0
-; LA64-NEXT:    slli.d $a0, $a0, 8
-; LA64-NEXT:    bstrpick.d $a0, $a0, 23, 8
+; LA64-NEXT:    ld.hu $a0, $a0, 0
 ; LA64-NEXT:    slli.d $a0, $a0, 8
 ; LA64-NEXT:    ret
   %1 = load i64, ptr %a, align 8

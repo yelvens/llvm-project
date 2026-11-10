@@ -8,8 +8,7 @@
 define i64 @shl_and_8bit(i64 %x) {
 ; CHECK-LABEL: shl_and_8bit:
 ; CHECK:       # %bb.0:
-; CHECK-NEXT:    slli.d $a0, $a0, 8
-; CHECK-NEXT:    bstrpick.d $a0, $a0, 15, 8
+; CHECK-NEXT:    bstrpick.d $a0, $a0, 7, 0
 ; CHECK-NEXT:    slli.d $a0, $a0, 8
 ; CHECK-NEXT:    ret
   %s = shl i64 %x, 8
@@ -20,8 +19,7 @@ define i64 @shl_and_8bit(i64 %x) {
 define i64 @shl_and_20bit(i64 %x) {
 ; CHECK-LABEL: shl_and_20bit:
 ; CHECK:       # %bb.0:
-; CHECK-NEXT:    slli.d $a0, $a0, 12
-; CHECK-NEXT:    bstrpick.d $a0, $a0, 31, 12
+; CHECK-NEXT:    bstrpick.d $a0, $a0, 19, 0
 ; CHECK-NEXT:    slli.d $a0, $a0, 12
 ; CHECK-NEXT:    ret
   %s = shl i64 %x, 12
