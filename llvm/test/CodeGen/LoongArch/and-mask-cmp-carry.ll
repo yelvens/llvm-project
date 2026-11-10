@@ -189,3 +189,52 @@ f:
   store i64 2, ptr %q
   ret void
 }
+
+define i64 @and_mask_cmp_negative_field(i32 %x, ptr %p, ptr %q) {
+; LA32-LABEL: and_mask_cmp_negative_field:
+; LA32:       # %bb.0:
+; LA32-NEXT:    srli.w $a0, $a0, 16
+; LA32-NEXT:    lu12i.w $a3, 1
+; LA32-NEXT:    ori $a3, $a3, 564
+; LA32-NEXT:    bne $a0, $a3, .LBB7_2
+; LA32-NEXT:  # %bb.1: # %t
+; LA32-NEXT:    st.w $zero, $a1, 4
+; LA32-NEXT:    ori $a2, $zero, 1
+; LA32-NEXT:    ori $a0, $zero, 1
+; LA32-NEXT:    st.w $a2, $a1, 0
+; LA32-NEXT:    move $a1, $zero
+; LA32-NEXT:    ret
+; LA32-NEXT:  .LBB7_2: # %f
+; LA32-NEXT:    st.w $zero, $a2, 4
+; LA32-NEXT:    ori $a1, $zero, 2
+; LA32-NEXT:    ori $a0, $zero, 2
+; LA32-NEXT:    st.w $a1, $a2, 0
+; LA32-NEXT:    move $a1, $zero
+; LA32-NEXT:    ret
+;
+; LA64-LABEL: and_mask_cmp_negative_field:
+; LA64:       # %bb.0:
+; LA64-NEXT:    bstrpick.d $a0, $a0, 31, 16
+; LA64-NEXT:    lu12i.w $a3, 1
+; LA64-NEXT:    ori $a3, $a3, 564
+; LA64-NEXT:    bne $a0, $a3, .LBB7_2
+; LA64-NEXT:  # %bb.1: # %t
+; LA64-NEXT:    ori $a2, $zero, 1
+; LA64-NEXT:    ori $a0, $zero, 1
+; LA64-NEXT:    st.d $a2, $a1, 0
+; LA64-NEXT:    ret
+; LA64-NEXT:  .LBB7_2: # %f
+; LA64-NEXT:    ori $a1, $zero, 2
+; LA64-NEXT:    ori $a0, $zero, 2
+; LA64-NEXT:    st.d $a1, $a2, 0
+; LA64-NEXT:    ret
+  %a = and i32 %x, -65536
+  %c = icmp eq i32 %a, 305397760
+  br i1 %c, label %t, label %f
+t:
+  store i64 1, ptr %p
+  ret i64 1
+f:
+  store i64 2, ptr %q
+  ret i64 2
+}
