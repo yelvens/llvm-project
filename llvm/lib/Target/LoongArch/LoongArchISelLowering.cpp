@@ -8475,6 +8475,40 @@ static SDValue foldMaskedCompareToBitfield(
     if ((C & ~MaskC->getAPIntValue()) != 0)
       return DAG.getBoolConstant(CC == ISD::SETNE, DL, VT, OpVT);
 
+    // Adding the two's complement of the constant within the field makes the
+    // field of the sum zero exactly when the test succeeds:
+    //   (X & M) == C  ->  ((X + (-C mod 2^Len << Idx)) & M) == 0
+    // This avoids materializing the constant when it does not fit an
+    // immediate, turning e.g.
+    //   (x & 0xffff) == 0xffff
+    // from bstrpick + lu12i.w + ori + xor + sltui into
+    //   addi.d + bstrpick + sltui,
+    // and (x & 0xffff) == 0xfffe into the same shape with addi.d 2.
+    // A field that starts at bit 0 and spans the whole register needs no
+    // extract, but the generic compare is already a single addi + sltui.
+    if (Idx <= 31 && (Idx != 0 || Len < Size) &&
+        Len >= (Idx == 0 ? 12 : 13)) {
+      APInt Field = C.lshr(Idx);
+      APInt Carry = -Field;
+      Carry &= APInt::getLowBitsSet(Size, Len);
+      // The addend should be a single addi or addu16i.d.
+      APInt Addend = Carry.shl(Idx);
+      bool CheapAddend =
+          !Carry.isZero() &&
+          (Addend.isSignedIntN(12) ||
+           (Addend.countr_zero() >= 16 && Addend.lshr(16).isSignedIntN(16)));
+      if (CheapAddend) {
+        SDValue Sum = DAG.getNode(ISD::ADD, DL, OpVT, LHS.getOperand(0),
+                                  DAG.getConstant(Addend, DL, OpVT));
+        SDValue FieldPick = DAG.getNode(
+            LoongArchISD::BSTRPICK, DL, OpVT, Sum,
+            DAG.getConstant(Idx + Len - 1, DL, Subtarget.getGRLenVT()),
+            DAG.getConstant(Idx, DL, Subtarget.getGRLenVT()));
+        return DAG.getSetCC(DL, VT, FieldPick, DAG.getConstant(0, DL, OpVT),
+                            CC);
+      }
+    }
+
     // A low mask (Idx == 0) does not have a shift to fold away. A single
     // sign bit is kept as an AND so the branch lowering can use bltz/bgez.
     if (Idx == 0 || (Len == 1 && Idx == Size - 1))
@@ -8577,6 +8611,139 @@ static SDValue foldMaskedCompareToBitfield(
 //                               +-------------+
 //                               |     CMP     |
 //                               +-------------+
+// Fold a comparison of a constant-shifted value against a constant into a
+// comparison of the unshifted value against an adjusted constant, because the
+// shifted-out bits cannot affect the result:
+//   (X s>> C) <  K  ->  X <  (K << C)
+//   (X s>> C) <= K  ->  X <  ((K + 1) << C)
+//   (X s>> C) >  K  ->  X >= ((K + 1) << C)
+//   (X s>> C) >= K  ->  X >= (K << C)
+// and likewise for logical shifts and unsigned comparisons. Only applied when
+// the adjusted constant is a legal slti/sltui immediate, so on LoongArch e.g.
+// (x s>> 5) < 10 becomes a single slti instead of srai + slti.
+//
+// For a logical shift an equality against a constant is a range check:
+//   (X u>> C) == K  ->  (X - (K << C)) <u (1 << C)
+static bool foldShiftedCompare(SDValue &LHS, SDValue &RHS, ISD::CondCode &CC,
+                               SelectionDAG &DAG,
+                               const LoongArchSubtarget &Subtarget) {
+  if (LHS.getOpcode() != ISD::SRA && LHS.getOpcode() != ISD::SRL)
+    return false;
+
+  // If the shifted value has another user the shift stays, and comparing the
+  // unshifted value instead only lengthens its live range.
+  if (!LHS.hasOneUse())
+    return false;
+
+  EVT VT = LHS.getValueType();
+  if (VT != Subtarget.getGRLenVT())
+    return false;
+
+  auto *ShAmtC = dyn_cast<ConstantSDNode>(LHS.getOperand(1));
+  auto *RHSC = dyn_cast<ConstantSDNode>(RHS);
+  if (!ShAmtC || !RHSC)
+    return false;
+
+  unsigned BW = VT.getSizeInBits();
+  unsigned ShAmt = ShAmtC->getZExtValue();
+  if (ShAmt == 0 || ShAmt >= BW)
+    return false;
+
+  bool IsSigned = LHS.getOpcode() == ISD::SRA;
+  const APInt &K = RHSC->getAPIntValue();
+  SDLoc DL(LHS);
+
+  // A constant that selects with a single slti/sltui. For unsigned compares
+  // also avoid constants the generic setcc simplification would rewrite back
+  // into a shifted compare: it does that for any constant that is not a legal
+  // icmp immediate (signed 12 bits) and has trailing zeros.
+  auto Fits = [IsSigned](const APInt &V) {
+    if (IsSigned)
+      return V.isSignedIntN(12);
+    return V.isNonNegative() && V.getActiveBits() <= 12 &&
+           (V.isSignedIntN(12) || V.countr_zero() == 0);
+  };
+  // Does V << ShAmt fit in the register without wrapping?
+  auto CanScale = [IsSigned, ShAmt, BW](const APInt &V) {
+    if (IsSigned)
+      return V.shl(ShAmt).ashr(ShAmt) == V;
+    return V.getActiveBits() + ShAmt <= BW;
+  };
+
+  if (CC == ISD::SETEQ) {
+    // A shifted value is equal to K exactly for the half-open range
+    // [K << C, (K + 1) << C), for both logical and arithmetic shifts (for an
+    // arithmetic shift negative values fall outside the range and the
+    // subtraction in the range check wraps to a value outside it). Test it as
+    // an unsigned compare of the value against the range size.
+    if (!CanScale(K))
+      return false;
+    APInt Range = APInt::getOneBitSet(BW, ShAmt);
+    if (!Fits(Range))
+      return false;
+    APInt KShifted = K.shl(ShAmt);
+    // The subtraction has to stay a single addi when it is needed.
+    if (!KShifted.isZero() && !(-KShifted).isSignedIntN(12))
+      return false;
+    SDValue X = LHS.getOperand(0);
+    if (!KShifted.isZero())
+      X = DAG.getNode(ISD::SUB, DL, VT, X,
+                      DAG.getConstant(KShifted, DL, VT));
+    LHS = X;
+    RHS = DAG.getConstant(Range, DL, VT);
+    CC = ISD::SETULT;
+    return true;
+  }
+
+  // The comparison and the shift have to agree on signedness. A logical shift
+  // result is non-negative, an arithmetic one can be negative, and the
+  // adjusted-constant equivalences only hold in the matching domain.
+  bool CCIsSigned = CC == ISD::SETLT || CC == ISD::SETLE ||
+                    CC == ISD::SETGT || CC == ISD::SETGE;
+  if (CCIsSigned != IsSigned)
+    return false;
+
+  SDValue X = LHS.getOperand(0);
+  if (CC == ISD::SETLT || CC == ISD::SETULT) {
+    if (!CanScale(K) || !Fits(K.shl(ShAmt)))
+      return false;
+    LHS = X;
+    RHS = DAG.getConstant(K.shl(ShAmt), DL, VT);
+    return true;
+  }
+  if (CC == ISD::SETLE || CC == ISD::SETULE) {
+    if (IsSigned ? K.isMaxSignedValue() : K.isMaxValue())
+      return false;
+    APInt K1 = K + 1;
+    if (!CanScale(K1) || !Fits(K1.shl(ShAmt)))
+      return false;
+    LHS = X;
+    RHS = DAG.getConstant(K1.shl(ShAmt), DL, VT);
+    CC = IsSigned ? ISD::SETLT : ISD::SETULT;
+    return true;
+  }
+  if (CC == ISD::SETGT || CC == ISD::SETUGT) {
+    if (IsSigned ? K.isMaxSignedValue() : K.isMaxValue())
+      return false;
+    APInt K1 = K + 1;
+    if (!CanScale(K1) || !Fits(K1.shl(ShAmt)))
+      return false;
+    LHS = X;
+    RHS = DAG.getConstant(K1.shl(ShAmt), DL, VT);
+    CC = IsSigned ? ISD::SETGE : ISD::SETUGE;
+    return true;
+  }
+  if (CC == ISD::SETGE || CC == ISD::SETUGE) {
+    if (!CanScale(K) || !Fits(K.shl(ShAmt)))
+      return false;
+    LHS = X;
+    RHS = DAG.getConstant(K.shl(ShAmt), DL, VT);
+    CC = IsSigned ? ISD::SETGE : ISD::SETUGE;
+    return true;
+  }
+  return false;
+}
+
 static SDValue performSETCCCombine(SDNode *N, SelectionDAG &DAG,
                                    TargetLowering::DAGCombinerInfo &DCI,
                                    const LoongArchSubtarget &Subtarget) {
@@ -8584,6 +8751,13 @@ static SDValue performSETCCCombine(SDNode *N, SelectionDAG &DAG,
     return V;
 
   ISD::CondCode CC = N->getOperandCondCode(2);
+
+  {
+    SDValue LHS = N->getOperand(0);
+    SDValue RHS = N->getOperand(1);
+    if (foldShiftedCompare(LHS, RHS, CC, DAG, Subtarget))
+      return DAG.getSetCC(SDLoc(N), N->getValueType(0), LHS, RHS, CC);
+  }
 
   if (N->getValueType(0) == Subtarget.getGRLenVT())
     if (SDValue V = foldVMskZeroTest(N->getOperand(0), N->getOperand(1), CC,
@@ -9016,6 +9190,15 @@ static bool combine_CC(SDValue &LHS, SDValue &RHS, SDValue &CC, const SDLoc &DL,
   if (isNullConstant(RHS) && (CCVal == ISD::SETGE || CCVal == ISD::SETLT) &&
       LHS.getOpcode() == ISD::SRA) {
     LHS = LHS.getOperand(0);
+    return true;
+  }
+
+  // Fold a shifted operand compared against a constant into a comparison of
+  // the unshifted value against the adjusted constant. Equality is left to
+  // the special cases below.
+  if (!ISD::isIntEqualitySetCC(CCVal) &&
+      foldShiftedCompare(LHS, RHS, CCVal, DAG, Subtarget)) {
+    CC = DAG.getCondCode(CCVal);
     return true;
   }
 

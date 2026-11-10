@@ -8,9 +8,6 @@
 ; the compare. Adding the two's complement of the constant within the field
 ; makes the field of the sum zero exactly when the test succeeds, so only a
 ; small add is needed.
-;
-; TODO: A follow-up patch will add the carry before the extract. The CHECK
-; lines for the wide fields are expected to change.
 
 define i64 @mask16_eq_fff0(i64 %x) {
 ; LA32-LABEL: mask16_eq_fff0:
@@ -26,10 +23,8 @@ define i64 @mask16_eq_fff0(i64 %x) {
 ;
 ; LA64-LABEL: mask16_eq_fff0:
 ; LA64:       # %bb.0:
+; LA64-NEXT:    addi.d $a0, $a0, 16
 ; LA64-NEXT:    bstrpick.d $a0, $a0, 15, 0
-; LA64-NEXT:    lu12i.w $a1, 15
-; LA64-NEXT:    ori $a1, $a1, 4080
-; LA64-NEXT:    xor $a0, $a0, $a1
 ; LA64-NEXT:    sltui $a0, $a0, 1
 ; LA64-NEXT:    ret
   %a = and i64 %x, 65535
@@ -52,10 +47,8 @@ define i64 @mask16_eq_fffe(i64 %x) {
 ;
 ; LA64-LABEL: mask16_eq_fffe:
 ; LA64:       # %bb.0:
+; LA64-NEXT:    addi.d $a0, $a0, 2
 ; LA64-NEXT:    bstrpick.d $a0, $a0, 15, 0
-; LA64-NEXT:    lu12i.w $a1, 15
-; LA64-NEXT:    ori $a1, $a1, 4094
-; LA64-NEXT:    xor $a0, $a0, $a1
 ; LA64-NEXT:    sltui $a0, $a0, 1
 ; LA64-NEXT:    ret
   %a = and i64 %x, 65535
@@ -78,10 +71,8 @@ define i64 @mask16_ne_fffe(i64 %x) {
 ;
 ; LA64-LABEL: mask16_ne_fffe:
 ; LA64:       # %bb.0:
+; LA64-NEXT:    addi.d $a0, $a0, 2
 ; LA64-NEXT:    bstrpick.d $a0, $a0, 15, 0
-; LA64-NEXT:    lu12i.w $a1, 15
-; LA64-NEXT:    ori $a1, $a1, 4094
-; LA64-NEXT:    xor $a0, $a0, $a1
 ; LA64-NEXT:    sltu $a0, $zero, $a0
 ; LA64-NEXT:    ret
   %a = and i64 %x, 65535
@@ -100,10 +91,8 @@ define i64 @mask32_eq_ffffff00(i64 %x) {
 ;
 ; LA64-LABEL: mask32_eq_ffffff00:
 ; LA64:       # %bb.0:
+; LA64-NEXT:    addi.d $a0, $a0, 256
 ; LA64-NEXT:    bstrpick.d $a0, $a0, 31, 0
-; LA64-NEXT:    addi.w $a1, $zero, -256
-; LA64-NEXT:    lu32i.d $a1, 0
-; LA64-NEXT:    xor $a0, $a0, $a1
 ; LA64-NEXT:    sltui $a0, $a0, 1
 ; LA64-NEXT:    ret
   %a = and i64 %x, 4294967295
@@ -122,10 +111,8 @@ define i64 @mask32_eq_fffffffe(i64 %x) {
 ;
 ; LA64-LABEL: mask32_eq_fffffffe:
 ; LA64:       # %bb.0:
+; LA64-NEXT:    addi.d $a0, $a0, 2
 ; LA64-NEXT:    bstrpick.d $a0, $a0, 31, 0
-; LA64-NEXT:    addi.w $a1, $zero, -2
-; LA64-NEXT:    lu32i.d $a1, 0
-; LA64-NEXT:    xor $a0, $a0, $a1
 ; LA64-NEXT:    sltui $a0, $a0, 1
 ; LA64-NEXT:    ret
   %a = and i64 %x, 4294967295
@@ -181,10 +168,9 @@ define void @mask16_eq_fffe_branch(i64 %x, ptr %p, ptr %q) {
 ;
 ; LA64-LABEL: mask16_eq_fffe_branch:
 ; LA64:       # %bb.0:
+; LA64-NEXT:    addi.d $a0, $a0, 2
 ; LA64-NEXT:    bstrpick.d $a0, $a0, 15, 0
-; LA64-NEXT:    lu12i.w $a3, 15
-; LA64-NEXT:    ori $a3, $a3, 4094
-; LA64-NEXT:    bne $a0, $a3, .LBB6_2
+; LA64-NEXT:    bnez $a0, .LBB6_2
 ; LA64-NEXT:  # %bb.1: # %t
 ; LA64-NEXT:    ori $a0, $zero, 1
 ; LA64-NEXT:    st.d $a0, $a1, 0

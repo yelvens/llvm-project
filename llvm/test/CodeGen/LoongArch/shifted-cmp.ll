@@ -34,8 +34,7 @@ define i64 @sra_lt(i64 %x) {
 ;
 ; LA64-LABEL: sra_lt:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    srai.d $a0, $a0, 5
-; LA64-NEXT:    slti $a0, $a0, 10
+; LA64-NEXT:    slti $a0, $a0, 320
 ; LA64-NEXT:    ret
   %s = ashr i64 %x, 5
   %c = icmp slt i64 %s, 10
@@ -62,8 +61,7 @@ define i64 @sra_le(i64 %x) {
 ;
 ; LA64-LABEL: sra_le:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    srai.d $a0, $a0, 5
-; LA64-NEXT:    slti $a0, $a0, 11
+; LA64-NEXT:    slti $a0, $a0, 352
 ; LA64-NEXT:    ret
   %s = ashr i64 %x, 5
   %c = icmp sle i64 %s, 10
@@ -91,8 +89,7 @@ define i64 @sra_gt(i64 %x) {
 ;
 ; LA64-LABEL: sra_gt:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    srai.d $a0, $a0, 5
-; LA64-NEXT:    slti $a0, $a0, 11
+; LA64-NEXT:    slti $a0, $a0, 352
 ; LA64-NEXT:    xori $a0, $a0, 1
 ; LA64-NEXT:    ret
   %s = ashr i64 %x, 5
@@ -121,8 +118,7 @@ define i64 @sra_ge(i64 %x) {
 ;
 ; LA64-LABEL: sra_ge:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    srai.d $a0, $a0, 5
-; LA64-NEXT:    slti $a0, $a0, 10
+; LA64-NEXT:    slti $a0, $a0, 320
 ; LA64-NEXT:    xori $a0, $a0, 1
 ; LA64-NEXT:    ret
   %s = ashr i64 %x, 5
@@ -151,8 +147,7 @@ define i64 @sra_lt_neg(i64 %x) {
 ;
 ; LA64-LABEL: sra_lt_neg:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    srai.d $a0, $a0, 5
-; LA64-NEXT:    slti $a0, $a0, -10
+; LA64-NEXT:    slti $a0, $a0, -320
 ; LA64-NEXT:    ret
   %s = ashr i64 %x, 5
   %c = icmp slt i64 %s, -10
@@ -279,8 +274,7 @@ define i64 @srl_eq_zero(i64 %x) {
 ;
 ; LA64-LABEL: srl_eq_zero:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    srli.d $a0, $a0, 5
-; LA64-NEXT:    sltui $a0, $a0, 1
+; LA64-NEXT:    sltui $a0, $a0, 32
 ; LA64-NEXT:    ret
   %s = lshr i64 %x, 5
   %c = icmp eq i64 %s, 0
@@ -303,9 +297,8 @@ define i64 @srl_eq_small(i64 %x) {
 ;
 ; LA64-LABEL: srl_eq_small:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    srli.d $a0, $a0, 5
-; LA64-NEXT:    addi.d $a0, $a0, -10
-; LA64-NEXT:    sltui $a0, $a0, 1
+; LA64-NEXT:    addi.d $a0, $a0, -320
+; LA64-NEXT:    sltui $a0, $a0, 32
 ; LA64-NEXT:    ret
   %s = lshr i64 %x, 5
   %c = icmp eq i64 %s, 10
@@ -329,8 +322,7 @@ define i64 @srl_lt_small(i64 %x) {
 ;
 ; LA64-LABEL: srl_lt_small:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    srli.d $a0, $a0, 5
-; LA64-NEXT:    sltui $a0, $a0, 60
+; LA64-NEXT:    sltui $a0, $a0, 1920
 ; LA64-NEXT:    ret
   %s = lshr i64 %x, 5
   %c = icmp ult i64 %s, 60
@@ -353,8 +345,7 @@ define i64 @srl_le_small(i64 %x) {
 ;
 ; LA64-LABEL: srl_le_small:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    srli.d $a0, $a0, 5
-; LA64-NEXT:    sltui $a0, $a0, 61
+; LA64-NEXT:    sltui $a0, $a0, 1952
 ; LA64-NEXT:    ret
   %s = lshr i64 %x, 5
   %c = icmp ule i64 %s, 60
@@ -382,8 +373,7 @@ define i64 @srl_gt_small(i64 %x) {
 ;
 ; LA64-LABEL: srl_gt_small:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    srli.d $a0, $a0, 5
-; LA64-NEXT:    sltui $a0, $a0, 61
+; LA64-NEXT:    sltui $a0, $a0, 1952
 ; LA64-NEXT:    xori $a0, $a0, 1
 ; LA64-NEXT:    ret
   %s = lshr i64 %x, 5
@@ -412,8 +402,7 @@ define i64 @srl_ge_small(i64 %x) {
 ;
 ; LA64-LABEL: srl_ge_small:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    srli.d $a0, $a0, 5
-; LA64-NEXT:    sltui $a0, $a0, 60
+; LA64-NEXT:    sltui $a0, $a0, 1920
 ; LA64-NEXT:    xori $a0, $a0, 1
 ; LA64-NEXT:    ret
   %s = lshr i64 %x, 5
@@ -508,8 +497,7 @@ define void @sra_lt_branch(i64 %x, ptr %p, ptr %q) {
 ;
 ; LA64-LABEL: sra_lt_branch:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    srai.d $a0, $a0, 5
-; LA64-NEXT:    ori $a3, $zero, 9
+; LA64-NEXT:    ori $a3, $zero, 319
 ; LA64-NEXT:    blt $a3, $a0, .LBB17_2
 ; LA64-NEXT:  # %bb.1: # %t
 ; LA64-NEXT:    ori $a0, $zero, 1
@@ -557,8 +545,7 @@ define i64 @sra_gt_select(i64 %x, i64 %a, i64 %b) {
 ;
 ; LA64-LABEL: sra_gt_select:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    srai.d $a0, $a0, 5
-; LA64-NEXT:    slti $a0, $a0, 11
+; LA64-NEXT:    slti $a0, $a0, 352
 ; LA64-NEXT:    masknez $a1, $a1, $a0
 ; LA64-NEXT:    maskeqz $a0, $a2, $a0
 ; LA64-NEXT:    or $a0, $a0, $a1

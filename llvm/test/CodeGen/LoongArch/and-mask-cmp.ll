@@ -3,14 +3,11 @@
 ; RUN: llc --mtriple=loongarch64 < %s | FileCheck %s --check-prefix=LA64
 
 ; An all-ones mask compared against itself is a test that a contiguous field is
-; all ones. LoongArch has to materialize the mask to compare against it, which
-; costs up to three instructions for masks wider than 12 bits, on top of the
-; extract and the compare.
-;
-; TODO: A follow-up patch will add 2^Index to the value before the extract: the
-; carry runs through the all-ones field, so the field of the sum is zero exactly
-; when the test succeeds. The CHECK lines for the wide masks are expected to
-; change.
+; all ones. Adding 2^Index to the value before the extract makes the carry run
+; through the all-ones field, so the field of the sum is zero exactly when the
+; test succeeds. That avoids materializing the wide all-ones constant, which
+; would otherwise take up to three instructions on top of the extract and the
+; compare.
 
 define i64 @mask8_eq(i64 %x) {
 ; LA32-LABEL: mask8_eq:
@@ -44,9 +41,8 @@ define i64 @mask12_eq(i64 %x) {
 ;
 ; LA64-LABEL: mask12_eq:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    andi $a0, $a0, 4095
-; LA64-NEXT:    ori $a1, $zero, 4095
-; LA64-NEXT:    xor $a0, $a0, $a1
+; LA64-NEXT:    addi.d $a0, $a0, 1
+; LA64-NEXT:    bstrpick.d $a0, $a0, 11, 0
 ; LA64-NEXT:    sltui $a0, $a0, 1
 ; LA64-NEXT:    ret
   %a = and i64 %x, 4095
@@ -67,10 +63,8 @@ define i64 @mask13_eq(i64 %x) {
 ;
 ; LA64-LABEL: mask13_eq:
 ; LA64:       # %bb.0:
+; LA64-NEXT:    addi.d $a0, $a0, 1
 ; LA64-NEXT:    bstrpick.d $a0, $a0, 12, 0
-; LA64-NEXT:    lu12i.w $a1, 1
-; LA64-NEXT:    ori $a1, $a1, 4095
-; LA64-NEXT:    xor $a0, $a0, $a1
 ; LA64-NEXT:    sltui $a0, $a0, 1
 ; LA64-NEXT:    ret
   %a = and i64 %x, 8191
@@ -91,10 +85,8 @@ define i64 @mask16_eq(i64 %x) {
 ;
 ; LA64-LABEL: mask16_eq:
 ; LA64:       # %bb.0:
+; LA64-NEXT:    addi.d $a0, $a0, 1
 ; LA64-NEXT:    bstrpick.d $a0, $a0, 15, 0
-; LA64-NEXT:    lu12i.w $a1, 15
-; LA64-NEXT:    ori $a1, $a1, 4095
-; LA64-NEXT:    xor $a0, $a0, $a1
 ; LA64-NEXT:    sltui $a0, $a0, 1
 ; LA64-NEXT:    ret
   %a = and i64 %x, 65535
@@ -115,10 +107,8 @@ define i64 @mask16_ne(i64 %x) {
 ;
 ; LA64-LABEL: mask16_ne:
 ; LA64:       # %bb.0:
+; LA64-NEXT:    addi.d $a0, $a0, 1
 ; LA64-NEXT:    bstrpick.d $a0, $a0, 15, 0
-; LA64-NEXT:    lu12i.w $a1, 15
-; LA64-NEXT:    ori $a1, $a1, 4095
-; LA64-NEXT:    xor $a0, $a0, $a1
 ; LA64-NEXT:    sltu $a0, $zero, $a0
 ; LA64-NEXT:    ret
   %a = and i64 %x, 65535
@@ -138,10 +128,8 @@ define i64 @mask16_at16_eq(i64 %x) {
 ;
 ; LA64-LABEL: mask16_at16_eq:
 ; LA64:       # %bb.0:
+; LA64-NEXT:    addu16i.d $a0, $a0, 1
 ; LA64-NEXT:    bstrpick.d $a0, $a0, 31, 16
-; LA64-NEXT:    lu12i.w $a1, 15
-; LA64-NEXT:    ori $a1, $a1, 4095
-; LA64-NEXT:    xor $a0, $a0, $a1
 ; LA64-NEXT:    sltui $a0, $a0, 1
 ; LA64-NEXT:    ret
   %a = and i64 %x, 4294901760
@@ -153,7 +141,7 @@ define i64 @mask16_at16_eq(i64 %x) {
 define i64 @mask13_at16_eq(i64 %x) {
 ; LA32-LABEL: mask13_at16_eq:
 ; LA32:       # %bb.0:
-; LA32-NEXT:    lu12i.w $a1, 130048
+; LA32-NEXT:    lu12i.w $a1, 131056
 ; LA32-NEXT:    andn $a0, $a1, $a0
 ; LA32-NEXT:    sltui $a0, $a0, 1
 ; LA32-NEXT:    move $a1, $zero
@@ -161,12 +149,12 @@ define i64 @mask13_at16_eq(i64 %x) {
 ;
 ; LA64-LABEL: mask13_at16_eq:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    bstrpick.d $a0, $a0, 28, 22
-; LA64-NEXT:    addi.d $a0, $a0, -127
+; LA64-NEXT:    addu16i.d $a0, $a0, 1
+; LA64-NEXT:    bstrpick.d $a0, $a0, 28, 16
 ; LA64-NEXT:    sltui $a0, $a0, 1
 ; LA64-NEXT:    ret
-  %a = and i64 %x, 532676608
-  %c = icmp eq i64 %a, 532676608
+  %a = and i64 %x, 536805376
+  %c = icmp eq i64 %a, 536805376
   %r = zext i1 %c to i64
   ret i64 %r
 }
@@ -181,10 +169,8 @@ define i64 @mask32_eq(i64 %x) {
 ;
 ; LA64-LABEL: mask32_eq:
 ; LA64:       # %bb.0:
+; LA64-NEXT:    addi.d $a0, $a0, 1
 ; LA64-NEXT:    bstrpick.d $a0, $a0, 31, 0
-; LA64-NEXT:    addi.w $a1, $zero, -1
-; LA64-NEXT:    lu32i.d $a1, 0
-; LA64-NEXT:    xor $a0, $a0, $a1
 ; LA64-NEXT:    sltui $a0, $a0, 1
 ; LA64-NEXT:    ret
   %a = and i64 %x, 4294967295
@@ -235,10 +221,9 @@ define void @branch_mask16_eq(i64 %x, ptr %p, ptr %q) {
 ;
 ; LA64-LABEL: branch_mask16_eq:
 ; LA64:       # %bb.0:
+; LA64-NEXT:    addi.d $a0, $a0, 1
 ; LA64-NEXT:    bstrpick.d $a0, $a0, 15, 0
-; LA64-NEXT:    lu12i.w $a3, 15
-; LA64-NEXT:    ori $a3, $a3, 4095
-; LA64-NEXT:    bne $a0, $a3, .LBB9_2
+; LA64-NEXT:    bnez $a0, .LBB9_2
 ; LA64-NEXT:  # %bb.1: # %t
 ; LA64-NEXT:    ori $a0, $zero, 1
 ; LA64-NEXT:    st.d $a0, $a1, 0

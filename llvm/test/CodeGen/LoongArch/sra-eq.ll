@@ -7,9 +7,6 @@
 ; tested with an unsigned compare of the value against the range size after
 ; subtracting the lower bound, so the shift disappears:
 ;   (x s>> C) == K  ->  (x - (K << C)) <u (1 << C)
-;
-; TODO: A follow-up patch will fold these comparisons, turning e.g.
-; (x s>> 5) == 0 into a single sltui. The CHECK lines are expected to change.
 
 define i64 @sra_eq_zero(i64 %x) {
 ; LA32-LABEL: sra_eq_zero:
@@ -25,8 +22,7 @@ define i64 @sra_eq_zero(i64 %x) {
 ;
 ; LA64-LABEL: sra_eq_zero:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    srai.d $a0, $a0, 5
-; LA64-NEXT:    sltui $a0, $a0, 1
+; LA64-NEXT:    sltui $a0, $a0, 32
 ; LA64-NEXT:    ret
   %s = ashr i64 %x, 5
   %c = icmp eq i64 %s, 0
@@ -49,9 +45,8 @@ define i64 @sra_eq_pos(i64 %x) {
 ;
 ; LA64-LABEL: sra_eq_pos:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    srai.d $a0, $a0, 5
-; LA64-NEXT:    addi.d $a0, $a0, -5
-; LA64-NEXT:    sltui $a0, $a0, 1
+; LA64-NEXT:    addi.d $a0, $a0, -160
+; LA64-NEXT:    sltui $a0, $a0, 32
 ; LA64-NEXT:    ret
   %s = ashr i64 %x, 5
   %c = icmp eq i64 %s, 5
@@ -74,9 +69,8 @@ define i64 @sra_eq_neg(i64 %x) {
 ;
 ; LA64-LABEL: sra_eq_neg:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    srai.d $a0, $a0, 5
-; LA64-NEXT:    addi.d $a0, $a0, 1
-; LA64-NEXT:    sltui $a0, $a0, 1
+; LA64-NEXT:    addi.d $a0, $a0, 32
+; LA64-NEXT:    sltui $a0, $a0, 32
 ; LA64-NEXT:    ret
   %s = ashr i64 %x, 5
   %c = icmp eq i64 %s, -1
