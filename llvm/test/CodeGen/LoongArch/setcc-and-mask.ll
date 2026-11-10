@@ -12,8 +12,8 @@
 define i64 @shift8_eq(i64 %x) {
 ; CHECK-LABEL: shift8_eq:
 ; CHECK:       # %bb.0:
+; CHECK-NEXT:    addi.d $a0, $a0, -256
 ; CHECK-NEXT:    bstrpick.d $a0, $a0, 15, 8
-; CHECK-NEXT:    addi.d $a0, $a0, -1
 ; CHECK-NEXT:    sltui $a0, $a0, 1
 ; CHECK-NEXT:    ret
   %a = and i64 %x, 65280
@@ -26,8 +26,8 @@ define i64 @shift8_eq(i64 %x) {
 define i64 @shift16_eq(i64 %x) {
 ; CHECK-LABEL: shift16_eq:
 ; CHECK:       # %bb.0:
+; CHECK-NEXT:    addu16i.d $a0, $a0, -1
 ; CHECK-NEXT:    bstrpick.d $a0, $a0, 23, 16
-; CHECK-NEXT:    addi.d $a0, $a0, -1
 ; CHECK-NEXT:    sltui $a0, $a0, 1
 ; CHECK-NEXT:    ret
   %a = and i64 %x, 16711680
@@ -40,10 +40,8 @@ define i64 @shift16_eq(i64 %x) {
 define i64 @shift16_wide_eq(i64 %x) {
 ; CHECK-LABEL: shift16_wide_eq:
 ; CHECK:       # %bb.0:
+; CHECK-NEXT:    addu16i.d $a0, $a0, -4660
 ; CHECK-NEXT:    bstrpick.d $a0, $a0, 31, 16
-; CHECK-NEXT:    lu12i.w $a1, 1
-; CHECK-NEXT:    ori $a1, $a1, 564
-; CHECK-NEXT:    xor $a0, $a0, $a1
 ; CHECK-NEXT:    sltui $a0, $a0, 1
 ; CHECK-NEXT:    ret
   %a = and i64 %x, 4294901760
@@ -56,8 +54,8 @@ define i64 @shift16_wide_eq(i64 %x) {
 define i64 @shift8_ne(i64 %x) {
 ; CHECK-LABEL: shift8_ne:
 ; CHECK:       # %bb.0:
+; CHECK-NEXT:    addi.d $a0, $a0, -256
 ; CHECK-NEXT:    bstrpick.d $a0, $a0, 15, 8
-; CHECK-NEXT:    addi.d $a0, $a0, -1
 ; CHECK-NEXT:    sltu $a0, $zero, $a0
 ; CHECK-NEXT:    ret
   %a = and i64 %x, 65280

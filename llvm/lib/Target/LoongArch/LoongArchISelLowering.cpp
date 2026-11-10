@@ -8595,12 +8595,14 @@ static SDValue foldMaskedCompareToBitfield(
       APInt Field = C.lshr(Idx);
       APInt Carry = -Field;
       Carry &= APInt::getLowBitsSet(Size, Len);
-      // The addend should be a single addi or addu16i.d.
-      APInt Addend = Carry.shl(Idx);
+      // Sign-extend the field-sized carry so that a negative field constant
+      // gives a small negative addend (e.g. -4660) instead of a large
+      // positive one (0xEDCC) that does not fit an immediate.
+      APInt Addend = Carry.trunc(Len).sext(Size).shl(Idx);
       bool CheapAddend =
           !Carry.isZero() &&
           (Addend.isSignedIntN(12) ||
-           (Addend.countr_zero() >= 16 && Addend.lshr(16).isSignedIntN(16)));
+           (Addend.countr_zero() >= 16 && Addend.ashr(16).isSignedIntN(16)));
       if (CheapAddend) {
         SDValue Sum = DAG.getNode(ISD::ADD, DL, OpVT, LHS.getOperand(0),
                                   DAG.getConstant(Addend, DL, OpVT));
@@ -8624,6 +8626,37 @@ static SDValue foldMaskedCompareToBitfield(
         DAG.getConstant(Idx + Len - 1, DL, Subtarget.getGRLenVT()),
         DAG.getConstant(Idx, DL, Subtarget.getGRLenVT()));
     return DAG.getSetCC(DL, VT, Field, DAG.getConstant(NewC, DL, OpVT), CC);
+  }
+
+  // Form 3: (bstrpick X, msb, lsb) == C, produced when the shift back up is
+  // dropped for the comparison. Add the two's complement of the field
+  // constant to the value before the extract and compare the field to zero,
+  // so the constant is not materialized and xored in.
+  if (LHS.getOpcode() == LoongArchISD::BSTRPICK) {
+    auto *MsbC = dyn_cast<ConstantSDNode>(LHS.getOperand(1));
+    auto *LsbC = dyn_cast<ConstantSDNode>(LHS.getOperand(2));
+    if (!MsbC || !LsbC)
+      return SDValue();
+    unsigned Lsb = LsbC->getZExtValue();
+    unsigned Len = MsbC->getZExtValue() - Lsb + 1;
+    if (Lsb >= Size || Lsb + Len > Size || C.getActiveBits() > Len)
+      return DAG.getBoolConstant(CC == ISD::SETNE, DL, VT, OpVT);
+
+    APInt Carry = -C;
+    Carry &= APInt::getLowBitsSet(Size, Len);
+    APInt Addend = Carry.trunc(Len).sext(Size).shl(Lsb);
+    bool CheapAddend =
+        !Carry.isZero() && LHS.hasOneUse() &&
+        (Addend.isSignedIntN(12) ||
+         (Addend.countr_zero() >= 16 && Addend.ashr(16).isSignedIntN(16)));
+    if (CheapAddend) {
+      SDValue Sum = DAG.getNode(ISD::ADD, DL, OpVT, LHS.getOperand(0),
+                                DAG.getConstant(Addend, DL, OpVT));
+      SDValue Pick = DAG.getNode(LoongArchISD::BSTRPICK, DL, OpVT, Sum,
+                                 LHS.getOperand(1), LHS.getOperand(2));
+      return DAG.getSetCC(DL, VT, Pick, DAG.getConstant(0, DL, OpVT), CC);
+    }
+    return SDValue();
   }
 
   // Form 2: (shl (bstrpick X, msb, lsb), Idx) == C, produced by
@@ -8650,6 +8683,27 @@ static SDValue foldMaskedCompareToBitfield(
     // above Len can never match.
     if (NewC.getActiveBits() > Len)
       return DAG.getBoolConstant(CC == ISD::SETNE, DL, VT, OpVT);
+
+    // As in the AND form, add the two's complement of the field constant to
+    // the value being extracted, so a constant that does not fit an immediate
+    // is not materialized and xored in. The shift back up is redundant for an
+    // equality comparison.
+    unsigned Lsb = LsbC->getZExtValue();
+    APInt Carry = -NewC;
+    Carry &= APInt::getLowBitsSet(Size, Len);
+    APInt Addend = Carry.trunc(Len).sext(Size).shl(Lsb);
+    bool CheapAddend =
+        !Carry.isZero() && LHS.hasOneUse() &&
+        (Addend.isSignedIntN(12) ||
+         (Addend.countr_zero() >= 16 && Addend.ashr(16).isSignedIntN(16)));
+    if (CheapAddend) {
+      SDValue Sum = DAG.getNode(ISD::ADD, DL, OpVT, Field.getOperand(0),
+                                DAG.getConstant(Addend, DL, OpVT));
+      SDValue Pick = DAG.getNode(LoongArchISD::BSTRPICK, DL, OpVT, Sum,
+                                 Field.getOperand(1), Field.getOperand(2));
+      return DAG.getSetCC(DL, VT, Pick, DAG.getConstant(0, DL, OpVT), CC);
+    }
+
     return DAG.getSetCC(DL, VT, Field, DAG.getConstant(NewC, DL, OpVT), CC);
   }
 
