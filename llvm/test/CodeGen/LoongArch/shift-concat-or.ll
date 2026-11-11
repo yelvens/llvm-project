@@ -44,8 +44,7 @@ define i64 @concat_20_44(i64 %x, i64 %y) {
 ; LA64-LABEL: concat_20_44:
 ; LA64:       # %bb.0:
 ; LA64-NEXT:    srli.d $a0, $a0, 20
-; LA64-NEXT:    slli.d $a1, $a1, 44
-; LA64-NEXT:    or $a0, $a0, $a1
+; LA64-NEXT:    bstrins.d $a0, $a1, 63, 44
 ; LA64-NEXT:    ret
   %a = lshr i64 %x, 20
   %b = shl i64 %y, 44
@@ -67,8 +66,7 @@ define i64 @concat_12_52(i64 %x, i64 %y) {
 ; LA64-LABEL: concat_12_52:
 ; LA64:       # %bb.0:
 ; LA64-NEXT:    srli.d $a0, $a0, 12
-; LA64-NEXT:    slli.d $a1, $a1, 52
-; LA64-NEXT:    or $a0, $a0, $a1
+; LA64-NEXT:    bstrins.d $a0, $a1, 63, 52
 ; LA64-NEXT:    ret
   %a = lshr i64 %x, 12
   %b = shl i64 %y, 52
@@ -87,8 +85,7 @@ define i64 @concat_with_gap(i64 %x, i64 %y) {
 ; LA64-LABEL: concat_with_gap:
 ; LA64:       # %bb.0:
 ; LA64-NEXT:    srli.d $a0, $a0, 40
-; LA64-NEXT:    slli.d $a1, $a1, 52
-; LA64-NEXT:    or $a0, $a0, $a1
+; LA64-NEXT:    bstrins.d $a0, $a1, 63, 52
 ; LA64-NEXT:    ret
   %a = lshr i64 %x, 40
   %b = shl i64 %y, 52

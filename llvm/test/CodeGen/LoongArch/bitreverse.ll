@@ -518,14 +518,12 @@ define i77 @test_bitreverse_i77(i77 %a) nounwind {
 ; LA32S-NEXT:    ld.w $a3, $a1, 8
 ; LA32S-NEXT:    ld.w $a1, $a1, 0
 ; LA32S-NEXT:    bitrev.w $a2, $a2
-; LA32S-NEXT:    slli.w $a4, $a2, 13
 ; LA32S-NEXT:    bitrev.w $a3, $a3
 ; LA32S-NEXT:    srli.w $a3, $a3, 19
-; LA32S-NEXT:    or $a3, $a3, $a4
-; LA32S-NEXT:    srli.w $a2, $a2, 19
+; LA32S-NEXT:    bstrins.w $a3, $a2, 31, 13
 ; LA32S-NEXT:    bitrev.w $a1, $a1
-; LA32S-NEXT:    slli.w $a4, $a1, 13
-; LA32S-NEXT:    or $a2, $a4, $a2
+; LA32S-NEXT:    srli.w $a2, $a2, 19
+; LA32S-NEXT:    bstrins.w $a2, $a1, 31, 13
 ; LA32S-NEXT:    srli.w $a1, $a1, 19
 ; LA32S-NEXT:    st.h $a1, $a0, 8
 ; LA32S-NEXT:    st.w $a2, $a0, 4
@@ -535,10 +533,9 @@ define i77 @test_bitreverse_i77(i77 %a) nounwind {
 ; LA64-LABEL: test_bitreverse_i77:
 ; LA64:       # %bb.0:
 ; LA64-NEXT:    bitrev.d $a2, $a0
-; LA64-NEXT:    slli.d $a0, $a2, 13
-; LA64-NEXT:    bitrev.d $a1, $a1
-; LA64-NEXT:    srli.d $a1, $a1, 51
-; LA64-NEXT:    or $a0, $a1, $a0
+; LA64-NEXT:    bitrev.d $a0, $a1
+; LA64-NEXT:    srli.d $a0, $a0, 51
+; LA64-NEXT:    bstrins.d $a0, $a2, 63, 13
 ; LA64-NEXT:    srli.d $a1, $a2, 51
 ; LA64-NEXT:    ret
   %tmp = call i77 @llvm.bitreverse.i77(i77 %a)

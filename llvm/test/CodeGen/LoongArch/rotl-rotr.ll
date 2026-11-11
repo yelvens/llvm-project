@@ -951,12 +951,11 @@ define i64 @rotl_i64_fshl(i64 %a) nounwind {
 ; LA32S-LABEL: rotl_i64_fshl:
 ; LA32S:       # %bb.0:
 ; LA32S-NEXT:    srli.w $a2, $a1, 20
-; LA32S-NEXT:    slli.w $a3, $a0, 12
-; LA32S-NEXT:    or $a2, $a3, $a2
-; LA32S-NEXT:    srli.w $a0, $a0, 20
-; LA32S-NEXT:    slli.w $a1, $a1, 12
-; LA32S-NEXT:    or $a1, $a1, $a0
+; LA32S-NEXT:    bstrins.w $a2, $a0, 31, 12
+; LA32S-NEXT:    srli.w $a3, $a0, 20
+; LA32S-NEXT:    bstrins.w $a3, $a1, 31, 12
 ; LA32S-NEXT:    move $a0, $a2
+; LA32S-NEXT:    move $a1, $a3
 ; LA32S-NEXT:    ret
 ;
 ; LA64-LABEL: rotl_i64_fshl:
@@ -1003,11 +1002,9 @@ define i64 @rotr_i64_fshr(i64 %a) nounwind {
 ; LA32S-LABEL: rotr_i64_fshr:
 ; LA32S:       # %bb.0:
 ; LA32S-NEXT:    srli.w $a2, $a0, 12
-; LA32S-NEXT:    slli.w $a3, $a1, 20
-; LA32S-NEXT:    or $a2, $a3, $a2
+; LA32S-NEXT:    bstrins.w $a2, $a1, 31, 20
 ; LA32S-NEXT:    srli.w $a1, $a1, 12
-; LA32S-NEXT:    slli.w $a0, $a0, 20
-; LA32S-NEXT:    or $a1, $a0, $a1
+; LA32S-NEXT:    bstrins.w $a1, $a0, 31, 20
 ; LA32S-NEXT:    move $a0, $a2
 ; LA32S-NEXT:    ret
 ;

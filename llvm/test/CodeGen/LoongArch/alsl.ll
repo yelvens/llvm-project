@@ -85,12 +85,11 @@ define i64 @alsl_i64(i64 signext %a, i64 signext %b) nounwind {
 ; LA32S-LABEL: alsl_i64:
 ; LA32S:       # %bb.0: # %entry
 ; LA32S-NEXT:    srli.w $a4, $a0, 28
-; LA32S-NEXT:    slli.w $a1, $a1, 4
-; LA32S-NEXT:    or $a1, $a1, $a4
+; LA32S-NEXT:    bstrins.w $a4, $a1, 31, 4
 ; LA32S-NEXT:    alsl.w $a0, $a0, $a2, 4
-; LA32S-NEXT:    sltu $a2, $a0, $a2
-; LA32S-NEXT:    add.w $a1, $a3, $a1
-; LA32S-NEXT:    add.w $a1, $a1, $a2
+; LA32S-NEXT:    sltu $a1, $a0, $a2
+; LA32S-NEXT:    add.w $a2, $a3, $a4
+; LA32S-NEXT:    add.w $a1, $a2, $a1
 ; LA32S-NEXT:    ret
 ;
 ; LA64-LABEL: alsl_i64:

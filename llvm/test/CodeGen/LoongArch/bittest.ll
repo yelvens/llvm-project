@@ -850,9 +850,8 @@ define i64 @bit_63_z_select_i64(i64 %a, i64 %b, i64 %c) {
 ; LA64-LABEL: bit_63_z_select_i64:
 ; LA64:       # %bb.0:
 ; LA64-NEXT:    bstrins.d $a0, $zero, 62, 0
-; LA64-NEXT:    sltui $a0, $a0, 1
-; LA64-NEXT:    masknez $a2, $a2, $a0
-; LA64-NEXT:    maskeqz $a0, $a1, $a0
+; LA64-NEXT:    maskeqz $a2, $a2, $a0
+; LA64-NEXT:    masknez $a0, $a1, $a0
 ; LA64-NEXT:    or $a0, $a0, $a2
 ; LA64-NEXT:    ret
   %1 = and i64 %a, 9223372036854775808

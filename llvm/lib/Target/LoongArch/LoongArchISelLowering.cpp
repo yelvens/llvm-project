@@ -7990,6 +7990,70 @@ static SDValue performORCombine(SDNode *N, SelectionDAG &DAG,
   if (ValBits != 32 && ValBits != 64)
     return SDValue();
 
+  // 0th pattern to match BSTRINS:
+  //  R = or (and X, ~mask), (bstrpick Y, msb, lsb)
+  //  where mask selects exactly the [msb:lsb] field. The pick already has the
+  //  field at bit 0, so it can be inserted directly:
+  //  =>
+  //  R = BSTRINS X, (bstrpick Y, msb, lsb), msb, lsb
+  for (unsigned I = 0; I != 2; ++I) {
+    SDValue AndV = I == 0 ? N0 : N1;
+    SDValue PickV = I == 0 ? N1 : N0;
+    if (AndV.getOpcode() != ISD::AND ||
+        PickV.getOpcode() != LoongArchISD::BSTRPICK)
+      continue;
+    auto *AndC = dyn_cast<ConstantSDNode>(AndV.getOperand(1));
+    auto *MsbC = dyn_cast<ConstantSDNode>(PickV.getOperand(1));
+    auto *LsbC = dyn_cast<ConstantSDNode>(PickV.getOperand(2));
+    if (!AndC || !MsbC || !LsbC)
+      continue;
+    unsigned Idx, Len;
+    if (!isShiftedMask_64(~AndC->getZExtValue(), Idx, Len) ||
+        MsbC->getZExtValue() != Idx + Len - 1 ||
+        LsbC->getZExtValue() != Idx || Idx + Len > ValBits)
+      continue;
+    // The pick places the field at bit 0. The OR only has the same value as
+    // an insert when the cleared field also starts at bit 0; otherwise the OR
+    // writes the pick to bits [Len-1:0] and this is not a bit-field insert.
+    if (Idx != 0)
+      continue;
+    LLVM_DEBUG(dbgs() << "Perform OR combine: match extracted field\n");
+    return DAG.getNode(
+        LoongArchISD::BSTRINS, DL, ValTy, AndV.getOperand(0), PickV,
+        DAG.getConstant(Idx + Len - 1, DL, GRLenVT),
+        DAG.getConstant(Idx, DL, GRLenVT));
+  }
+
+  // (or (srl X, A), (shl Y, B)) with A + B >= ValBits has no overlapping
+  // bits, so it concatenates Y's low bits above the shifted X. Byte-aligned
+  // shift amounts already select bytepick; for other amounts insert Y into
+  // the shifted X and drop the or.
+  for (unsigned I = 0; I != 2; ++I) {
+    SDValue Srl = I == 0 ? N0 : N1;
+    SDValue Shl = I == 0 ? N1 : N0;
+    if (Srl.getOpcode() != ISD::SRL || Shl.getOpcode() != ISD::SHL)
+      continue;
+    auto *ShrC = dyn_cast<ConstantSDNode>(Srl.getOperand(1));
+    auto *ShlC = dyn_cast<ConstantSDNode>(Shl.getOperand(1));
+    if (!ShrC || !ShlC)
+      continue;
+    uint64_t A = ShrC->getZExtValue();
+    uint64_t B = ShlC->getZExtValue();
+    if (A == 0 || B == 0 || A >= ValBits || B >= ValBits || A + B < ValBits)
+      continue;
+    // Byte-aligned shifts are a single bytepick, and a rotate of one value is
+    // a single rotri.
+    if (A % 8 == 0 && B % 8 == 0)
+      continue;
+    if (Srl.getOperand(0) == Shl.getOperand(0) && A + B == ValBits)
+      continue;
+    LLVM_DEBUG(dbgs() << "Perform OR combine: match shift concatenation\n");
+    return DAG.getNode(LoongArchISD::BSTRINS, DL, ValTy, Srl,
+                       Shl.getOperand(0),
+                       DAG.getConstant(ValBits - 1, DL, GRLenVT),
+                       DAG.getConstant(B, DL, GRLenVT));
+  }
+
 Retry:
   // 1st pattern to match BSTRINS:
   //  R = or (and X, mask0), (and (shl Y, lsb), mask1)
@@ -8047,6 +8111,11 @@ Retry:
       (MaskIdx0 + MaskLen0 <= 64) &&
       (CN1 = dyn_cast<ConstantSDNode>(N1->getOperand(1))) &&
       (CN1->getSExtValue() & CN0->getSExtValue()) == 0) {
+    // When mask1 covers exactly the field, the AND on the inserted value is
+    // redundant: BSTRINS only reads the low width bits of its source.
+    SDValue Src = N1;
+    if (CN1->getAPIntValue() == ~CN0->getAPIntValue())
+      Src = N1.getOperand(0);
     LLVM_DEBUG(dbgs() << "Perform OR combine: match pattern 3\n");
     // For complementary masks, insert the low bits without masking or shifting.
     if (CN0->getSExtValue() == ~CN1->getSExtValue() &&
@@ -8060,7 +8129,7 @@ Retry:
                          DAG.getConstant(0, DL, GRLenVT));
     }
     return DAG.getNode(LoongArchISD::BSTRINS, DL, ValTy, N0.getOperand(0),
-                       DAG.getNode(ISD::SRL, DL, N1->getValueType(0), N1,
+                       DAG.getNode(ISD::SRL, DL, N1->getValueType(0), Src,
                                    DAG.getConstant(MaskIdx0, DL, GRLenVT)),
                        DAG.getConstant(ValBits == 32
                                            ? (MaskIdx0 + (MaskLen0 & 31) - 1)
@@ -8183,8 +8252,21 @@ Retry2:
       isShiftedMask_64(CNMask->getZExtValue(), MaskIdx, MaskLen)) {
     APInt ShMask(ValBits, CNMask->getZExtValue());
     if (ShMask.isSubsetOf(DAG.computeKnownBits(N0).Zero)) {
+      // If the other operand only clears exactly the field that BSTRINS
+      // overwrites, insert into its source directly instead of materializing
+      // the cleared value first. With a zero shift, which folds away, this
+      // turns (X & ~0xff) | (Y & 0xff) into a single BSTRINS.
+      SDValue Dest = N0;
+      if (N0.getOpcode() == ISD::AND) {
+        auto *DestMask = dyn_cast<ConstantSDNode>(N0.getOperand(1));
+        unsigned DestIdx, DestLen;
+        if (DestMask &&
+            isShiftedMask_64(~DestMask->getZExtValue(), DestIdx, DestLen) &&
+            DestIdx == MaskIdx && DestLen == MaskLen)
+          Dest = N0.getOperand(0);
+      }
       LLVM_DEBUG(dbgs() << "Perform OR combine: match pattern 8\n");
-      return DAG.getNode(LoongArchISD::BSTRINS, DL, ValTy, N0,
+      return DAG.getNode(LoongArchISD::BSTRINS, DL, ValTy, Dest,
                          DAG.getNode(ISD::SRL, DL, N1->getValueType(0),
                                      N1->getOperand(0),
                                      DAG.getConstant(MaskIdx, DL, GRLenVT)),

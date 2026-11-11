@@ -127,9 +127,9 @@ define i64 @mul_pow2(i64 %a) {
 ; LA32S-LABEL: mul_pow2:
 ; LA32S:       # %bb.0:
 ; LA32S-NEXT:    srli.w $a2, $a0, 29
-; LA32S-NEXT:    slli.w $a1, $a1, 3
-; LA32S-NEXT:    or $a1, $a1, $a2
+; LA32S-NEXT:    bstrins.w $a2, $a1, 31, 3
 ; LA32S-NEXT:    slli.w $a0, $a0, 3
+; LA32S-NEXT:    move $a1, $a2
 ; LA32S-NEXT:    ret
 ;
 ; LA64-LABEL: mul_pow2:

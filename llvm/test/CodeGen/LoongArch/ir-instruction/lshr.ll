@@ -220,9 +220,8 @@ define i64 @lshr_i64_3(i64 %x) {
 ;
 ; LA32S-LABEL: lshr_i64_3:
 ; LA32S:       # %bb.0:
-; LA32S-NEXT:    slli.w $a2, $a1, 29
 ; LA32S-NEXT:    srli.w $a0, $a0, 3
-; LA32S-NEXT:    or $a0, $a0, $a2
+; LA32S-NEXT:    bstrins.w $a0, $a1, 31, 29
 ; LA32S-NEXT:    srli.w $a1, $a1, 3
 ; LA32S-NEXT:    ret
 ;
