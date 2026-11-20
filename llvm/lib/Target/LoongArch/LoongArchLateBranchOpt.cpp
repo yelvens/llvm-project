@@ -39,6 +39,7 @@ struct LoongArchLateBranchOpt : public MachineFunctionPass {
 private:
   bool runOnBasicBlock(MachineBasicBlock &MBB) const;
   bool foldStackAddress(MachineBasicBlock &MBB) const;
+  bool foldIndexedMem(MachineBasicBlock &MBB) const;
   bool valueEscapes(MachineBasicBlock &MBB, Register Reg) const;
 
   const LoongArchInstrInfo *TII = nullptr;
@@ -68,6 +69,31 @@ static bool isFoldableStackMemOp(unsigned Opc) {
     return true;
   default:
     return false;
+  }
+}
+
+static unsigned getIndexedStackMemOp(unsigned Opc) {
+  switch (Opc) {
+  case LoongArch::LD_B:  return LoongArch::LDX_B;
+  case LoongArch::LD_H:  return LoongArch::LDX_H;
+  case LoongArch::LD_W:  return LoongArch::LDX_W;
+  case LoongArch::LD_D:  return LoongArch::LDX_D;
+  case LoongArch::LD_BU: return LoongArch::LDX_BU;
+  case LoongArch::LD_HU: return LoongArch::LDX_HU;
+  case LoongArch::LD_WU: return LoongArch::LDX_WU;
+  case LoongArch::ST_B:  return LoongArch::STX_B;
+  case LoongArch::ST_H:  return LoongArch::STX_H;
+  case LoongArch::ST_W:  return LoongArch::STX_W;
+  case LoongArch::ST_D:  return LoongArch::STX_D;
+  case LoongArch::FLD_S: return LoongArch::FLDX_S;
+  case LoongArch::FLD_D: return LoongArch::FLDX_D;
+  case LoongArch::FST_S: return LoongArch::FSTX_S;
+  case LoongArch::FST_D: return LoongArch::FSTX_D;
+  case LoongArch::VLD:   return LoongArch::VLDX;
+  case LoongArch::VST:   return LoongArch::VSTX;
+  case LoongArch::XVLD:  return LoongArch::XVLDX;
+  case LoongArch::XVST:  return LoongArch::XVSTX;
+  default: return 0;
   }
 }
 } // namespace
@@ -125,9 +151,26 @@ bool LoongArchLateBranchOpt::valueEscapes(MachineBasicBlock &MBB,
 // This is only valid when the address register is neither read before this
 // definition (the register may be loop-carried), nor used after the block,
 // and every use in between is a memory operation with an immediate offset.
+// Return true if Reg is changed by MI, either by a register definition or by a
+// call clobber.
+static bool isModifiedBy(const MachineInstr &MI, Register Reg,
+                         const TargetRegisterInfo *TRI) {
+  return MI.modifiesRegister(Reg, TRI);
+}
+
+// Fold an address materialization into the memory operations that use it:
+//
+//   addi.d $t, $base, C
+//   ld.w   $d, $t, O
+// =>
+//   ld.w   $d, $base, C+O
+//
+// The address register must only be used by memory operations in this block,
+// and the base must not change in between.
 bool LoongArchLateBranchOpt::foldStackAddress(MachineBasicBlock &MBB) const {
   MachineFunction &MF = *MBB.getParent();
   MachineRegisterInfo &MRI = MF.getRegInfo();
+  const TargetRegisterInfo *TRI = MF.getSubtarget().getRegisterInfo();
   bool Changed = false;
 
   for (auto I = MBB.begin(), E = MBB.end(); I != E;) {
@@ -138,10 +181,10 @@ bool LoongArchLateBranchOpt::foldStackAddress(MachineBasicBlock &MBB) const {
         !MI.getOperand(2).isImm())
       continue;
     Register Dst = MI.getOperand(0).getReg();
-    Register Src = MI.getOperand(1).getReg();
-    if (!Dst.isPhysical() || Src != LoongArch::R3 || Dst == LoongArch::R3 ||
-        Dst == LoongArch::R22 || Dst == LoongArch::R1 ||
-        Dst == LoongArch::R0)
+    Register Base = MI.getOperand(1).getReg();
+    if (!Dst.isPhysical() || !Base.isPhysical() || Dst == Base ||
+        Dst == LoongArch::R3 || Dst == LoongArch::R22 ||
+        Dst == LoongArch::R1 || Dst == LoongArch::R0)
       continue;
     int64_t Imm = MI.getOperand(2).getImm();
     if (!isInt<12>(Imm))
@@ -179,14 +222,6 @@ bool LoongArchLateBranchOpt::foldStackAddress(MachineBasicBlock &MBB) const {
       if (UseMI.isDebugInstr())
         continue;
 
-      for (const MachineOperand &MO : UseMI.operands())
-        if (MO.isReg() && MO.isDef() && MO.getReg() == LoongArch::R3) {
-          Bail = true;
-          break;
-        }
-      if (Bail)
-        break;
-
       bool Def = false, Used = false;
       for (const MachineOperand &MO : UseMI.operands()) {
         if (!MO.isReg() || MO.getReg() != Dst)
@@ -196,10 +231,20 @@ bool LoongArchLateBranchOpt::foldStackAddress(MachineBasicBlock &MBB) const {
         else
           Used = true;
       }
-      if (Def)
+      if (Def && !Used)
         break;
       if (!Used)
         continue;
+
+      // The base must still hold the value it had at the addi.
+      for (auto K = std::next(MI.getIterator()); K != J; ++K)
+        if (isModifiedBy(*K, Base, TRI)) {
+          Bail = true;
+          break;
+        }
+      if (Bail)
+        break;
+
       if (!isFoldableStackMemOp(UseMI.getOpcode()) ||
           UseMI.getNumOperands() < 3 || !UseMI.getOperand(1).isReg() ||
           UseMI.getOperand(1).getReg() != Dst ||
@@ -215,13 +260,124 @@ bool LoongArchLateBranchOpt::foldStackAddress(MachineBasicBlock &MBB) const {
         break;
       }
       Uses.push_back({&UseMI, Off});
+      if (Def)
+        break;
     }
     if (Bail || Uses.empty() || valueEscapes(MBB, Dst))
       continue;
 
     for (auto &U : Uses) {
-      U.first->getOperand(1).setReg(LoongArch::R3);
+      U.first->getOperand(1).setReg(Base);
       U.first->getOperand(2).setImm(U.second);
+    }
+    MI.eraseFromParent();
+    Changed = true;
+  }
+  return Changed;
+}
+
+// Fold a register add used as the address of memory operations into the
+// indexed addressing mode:
+//
+//   add.d $t, $base, $index
+//   ld.w  $d, $t, 0
+// =>
+//   ldx.w $d, $base, $index
+bool LoongArchLateBranchOpt::foldIndexedMem(MachineBasicBlock &MBB) const {
+  MachineFunction &MF = *MBB.getParent();
+  MachineRegisterInfo &MRI = MF.getRegInfo();
+  const TargetRegisterInfo *TRI = MF.getSubtarget().getRegisterInfo();
+  bool Changed = false;
+
+  for (auto I = MBB.begin(), E = MBB.end(); I != E;) {
+    MachineInstr &MI = *I++;
+    if (MI.getOpcode() != LoongArch::ADD_D || MI.getNumOperands() < 3)
+      continue;
+    if (!MI.getOperand(0).isReg() || !MI.getOperand(1).isReg() ||
+        !MI.getOperand(2).isReg())
+      continue;
+    Register Dst = MI.getOperand(0).getReg();
+    Register Base = MI.getOperand(1).getReg();
+    Register Index = MI.getOperand(2).getReg();
+    if (!Dst.isPhysical() || !Base.isPhysical() || !Index.isPhysical() ||
+        Dst == Base || Dst == Index || Dst == LoongArch::R3 ||
+        Dst == LoongArch::R22 || Dst == LoongArch::R1 ||
+        Dst == LoongArch::R0)
+      continue;
+
+    bool Bail = MBB.isLiveIn(Dst);
+    for (auto J = MBB.begin(); !Bail && J != MI.getIterator(); ++J) {
+      if (J->isDebugInstr())
+        continue;
+      for (const MachineOperand &MO : J->operands())
+        if (MO.isReg() && MO.getReg() == Dst && MO.isUse()) {
+          Bail = true;
+          break;
+        }
+    }
+    if (Bail)
+      continue;
+
+    for (const MachineOperand &MO : MRI.use_operands(Dst)) {
+      if (MO.getParent()->isDebugInstr()) {
+        Bail = true;
+        break;
+      }
+    }
+    if (Bail)
+      continue;
+
+    SmallVector<MachineInstr *, 8> Uses;
+    for (auto J = std::next(MI.getIterator()); J != E; ++J) {
+      MachineInstr &UseMI = *J;
+      if (UseMI.isDebugInstr())
+        continue;
+
+      bool Def = false, Used = false;
+      for (const MachineOperand &MO : UseMI.operands()) {
+        if (!MO.isReg() || MO.getReg() != Dst)
+          continue;
+        if (MO.isDef())
+          Def = true;
+        else
+          Used = true;
+      }
+      if (Def && !Used)
+        break;
+      if (!Used)
+        continue;
+
+      unsigned NewOpc = getIndexedStackMemOp(UseMI.getOpcode());
+      if (!NewOpc || UseMI.getNumOperands() < 3 ||
+          !UseMI.getOperand(1).isReg() ||
+          UseMI.getOperand(1).getReg() != Dst ||
+          !UseMI.getOperand(2).isImm() ||
+          UseMI.getOperand(2).getImm() != 0 ||
+          (UseMI.getOperand(0).isReg() &&
+           UseMI.getOperand(0).getReg() == Dst)) {
+        Bail = true;
+        break;
+      }
+
+      for (auto K = std::next(MI.getIterator()); K != J; ++K)
+        if (isModifiedBy(*K, Base, TRI) || isModifiedBy(*K, Index, TRI)) {
+          Bail = true;
+          break;
+        }
+      if (Bail)
+        break;
+
+      Uses.push_back(&UseMI);
+      if (Def)
+        break;
+    }
+    if (Bail || Uses.empty() || valueEscapes(MBB, Dst))
+      continue;
+
+    for (MachineInstr *UseMI : Uses) {
+      UseMI->setDesc(TII->get(getIndexedStackMemOp(UseMI->getOpcode())));
+      UseMI->getOperand(1).setReg(Base);
+      UseMI->getOperand(2).ChangeToRegister(Index, /*isDef=*/false);
     }
     MI.eraseFromParent();
     Changed = true;
@@ -231,6 +387,7 @@ bool LoongArchLateBranchOpt::foldStackAddress(MachineBasicBlock &MBB) const {
 
 bool LoongArchLateBranchOpt::runOnBasicBlock(MachineBasicBlock &MBB) const {
   bool Changed = foldStackAddress(MBB);
+  Changed |= foldIndexedMem(MBB);
 
   MachineBasicBlock *TBB, *FBB;
   SmallVector<MachineOperand, 4> Cond;

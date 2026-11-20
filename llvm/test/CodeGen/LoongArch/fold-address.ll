@@ -42,5 +42,5 @@ attributes #0 = { nocallback nofree nosync nounwind willreturn memory(argmem: re
 
 ; CHECK-LABEL: XzUnpacker_Code:
 ; CHECK: bl memcpy
-; CHECK: addi.d $a0, $s2, 768
-; CHECK-NEXT: ld.w $s3, $a0, 0
+; CHECK-NOT: addi.d $a0, $s2, 768
+; CHECK: ld.w $s3, $s2, 768
