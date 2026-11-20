@@ -9,8 +9,8 @@ define void @addi_merge() {
 }
 
 ; CHECK-LABEL: addi_merge:
-; CHECK: addi.d $sp, $fp, -2048
-; CHECK-NEXT: addi.d $sp, $sp, 16
+; CHECK: addi.d $sp, $fp, -2032
+; CHECK-NOT: addi.d $sp, $sp, 16
 ; CHECK-NEXT: ld.d $fp, $sp, 2016
 
 define ptr @sext_w(ptr %p, i64 %i) {
@@ -22,6 +22,5 @@ define ptr @sext_w(ptr %p, i64 %i) {
 
 ; CHECK-LABEL: sext_w:
 ; CHECK: alsl.d $a1, $a1, $a1, 1
-; CHECK-NEXT: slli.d $a1, $a1, 32
-; CHECK-NEXT: srai.d $a1, $a1, 32
+; CHECK-NEXT: addi.w $a1, $a1, 0
 ; CHECK-NEXT: add.d $a0, $a0, $a1

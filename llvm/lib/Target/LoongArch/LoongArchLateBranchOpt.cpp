@@ -40,6 +40,7 @@ private:
   bool runOnBasicBlock(MachineBasicBlock &MBB) const;
   bool foldStackAddress(MachineBasicBlock &MBB) const;
   bool foldIndexedMem(MachineBasicBlock &MBB) const;
+  bool foldSextAndAlsl(MachineBasicBlock &MBB) const;
   bool valueEscapes(MachineBasicBlock &MBB, Register Reg) const;
 
   const LoongArchInstrInfo *TII = nullptr;
@@ -385,9 +386,68 @@ bool LoongArchLateBranchOpt::foldIndexedMem(MachineBasicBlock &MBB) const {
   return Changed;
 }
 
+
+bool LoongArchLateBranchOpt::foldSextAndAlsl(MachineBasicBlock &MBB) const {
+  bool Changed = false;
+
+  for (auto I = MBB.begin(), E = MBB.end(); I != E;) {
+    MachineInstr &MI = *I++;
+    if (I == E)
+      break;
+    MachineInstr &Next = *I;
+    auto After = std::next(I);
+
+    // addi.d/addi.w rd, rj, C ; addi rd, rd, D -> addi rd, rj, C+D
+    if ((MI.getOpcode() == LoongArch::ADDI_D ||
+         MI.getOpcode() == LoongArch::ADDI_W) &&
+        MI.getNumOperands() >= 3 && MI.getOperand(0).isReg() &&
+        MI.getOperand(1).isReg() && MI.getOperand(2).isImm()) {
+      Register Rd = MI.getOperand(0).getReg();
+      if (Next.getOpcode() == MI.getOpcode() && Next.getNumOperands() >= 3 &&
+          Next.getOperand(0).isReg() && Next.getOperand(0).getReg() == Rd &&
+          Next.getOperand(1).isReg() && Next.getOperand(1).getReg() == Rd &&
+          Next.getOperand(2).isImm()) {
+        int64_t Sum = MI.getOperand(2).getImm() + Next.getOperand(2).getImm();
+        if (isInt<12>(Sum)) {
+          Next.getOperand(1).setReg(MI.getOperand(1).getReg());
+          Next.getOperand(2).setImm(Sum);
+          MI.eraseFromParent();
+          I = After;
+          Changed = true;
+          continue;
+        }
+      }
+    }
+
+    if (MI.getOpcode() != LoongArch::SLLI_D || MI.getNumOperands() < 3 ||
+        !MI.getOperand(2).isImm())
+      continue;
+    int64_t Sh = MI.getOperand(2).getImm();
+    Register Rd = MI.getOperand(0).getReg();
+    Register Rj = MI.getOperand(1).getReg();
+    if (!Rd.isPhysical() || !Rj.isPhysical() || Rd == LoongArch::R0)
+      continue;
+
+    // slli.d + srai.d 32 -> addi.w 0 (sext.w)
+    if (Sh == 32 && Next.getOpcode() == LoongArch::SRAI_D &&
+        Next.getNumOperands() >= 3 && Next.getOperand(0).getReg() == Rd &&
+        Next.getOperand(1).getReg() == Rd && Next.getOperand(2).isImm() &&
+        Next.getOperand(2).getImm() == Sh) {
+      Next.eraseFromParent();
+      MI.setDesc(TII->get(LoongArch::ADDI_W));
+      MI.getOperand(2).setImm(0);
+      Changed = true;
+      I = After;
+      continue;
+    }
+  }
+  return Changed;
+}
+
 bool LoongArchLateBranchOpt::runOnBasicBlock(MachineBasicBlock &MBB) const {
   bool Changed = foldStackAddress(MBB);
   Changed |= foldIndexedMem(MBB);
+  Changed |= foldSextAndAlsl(MBB);
 
   MachineBasicBlock *TBB, *FBB;
   SmallVector<MachineOperand, 4> Cond;
