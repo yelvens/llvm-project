@@ -98,8 +98,7 @@ define i64 @sext_i1_to_i64(i1 %a) {
 define i16 @sext_i8_to_i16(i8 %a) {
 ; LA32R-LABEL: sext_i8_to_i16:
 ; LA32R:       # %bb.0:
-; LA32R-NEXT:    slli.w $a0, $a0, 24
-; LA32R-NEXT:    srai.w $a0, $a0, 24
+; LA32R-NEXT:    ext.w.b $a0, $a0
 ; LA32R-NEXT:    ret
 ;
 ; LA32S-LABEL: sext_i8_to_i16:
@@ -118,8 +117,7 @@ define i16 @sext_i8_to_i16(i8 %a) {
 define i32 @sext_i8_to_i32(i8 %a) {
 ; LA32R-LABEL: sext_i8_to_i32:
 ; LA32R:       # %bb.0:
-; LA32R-NEXT:    slli.w $a0, $a0, 24
-; LA32R-NEXT:    srai.w $a0, $a0, 24
+; LA32R-NEXT:    ext.w.b $a0, $a0
 ; LA32R-NEXT:    ret
 ;
 ; LA32S-LABEL: sext_i8_to_i32:
@@ -160,8 +158,7 @@ define i64 @sext_i8_to_i64(i8 %a) {
 define i32 @sext_i16_to_i32(i16 %a) {
 ; LA32R-LABEL: sext_i16_to_i32:
 ; LA32R:       # %bb.0:
-; LA32R-NEXT:    slli.w $a0, $a0, 16
-; LA32R-NEXT:    srai.w $a0, $a0, 16
+; LA32R-NEXT:    ext.w.h $a0, $a0
 ; LA32R-NEXT:    ret
 ;
 ; LA32S-LABEL: sext_i16_to_i32:

@@ -418,8 +418,7 @@ define i8 @atomicrmw_max_i8_acquire(ptr %a, i8 %b) nounwind {
 ; LA32-NEXT:    andi $a3, $a0, 24
 ; LA32-NEXT:    ori $a4, $zero, 255
 ; LA32-NEXT:    sll.w $a4, $a4, $a0
-; LA32-NEXT:    slli.w $a1, $a1, 24
-; LA32-NEXT:    srai.w $a1, $a1, 24
+; LA32-NEXT:    ext.w.b $a1, $a1
 ; LA32-NEXT:    sll.w $a1, $a1, $a0
 ; LA32-NEXT:    xori $a3, $a3, 24
 ; LA32-NEXT:  .LBB8_1: # =>This Inner Loop Header: Depth=1
@@ -481,8 +480,7 @@ define i16 @atomicrmw_max_i16_acquire(ptr %a, i16 %b) nounwind {
 ; LA32-NEXT:    lu12i.w $a4, 15
 ; LA32-NEXT:    ori $a4, $a4, 4095
 ; LA32-NEXT:    sll.w $a4, $a4, $a0
-; LA32-NEXT:    slli.w $a1, $a1, 16
-; LA32-NEXT:    srai.w $a1, $a1, 16
+; LA32-NEXT:    ext.w.h $a1, $a1
 ; LA32-NEXT:    sll.w $a1, $a1, $a0
 ; LA32-NEXT:    ori $a5, $zero, 16
 ; LA32-NEXT:    sub.w $a3, $a5, $a3
@@ -640,8 +638,7 @@ define i8 @atomicrmw_min_i8_acquire(ptr %a, i8 %b) nounwind {
 ; LA32-NEXT:    andi $a3, $a0, 24
 ; LA32-NEXT:    ori $a4, $zero, 255
 ; LA32-NEXT:    sll.w $a4, $a4, $a0
-; LA32-NEXT:    slli.w $a1, $a1, 24
-; LA32-NEXT:    srai.w $a1, $a1, 24
+; LA32-NEXT:    ext.w.b $a1, $a1
 ; LA32-NEXT:    sll.w $a1, $a1, $a0
 ; LA32-NEXT:    xori $a3, $a3, 24
 ; LA32-NEXT:  .LBB12_1: # =>This Inner Loop Header: Depth=1
@@ -703,8 +700,7 @@ define i16 @atomicrmw_min_i16_acquire(ptr %a, i16 %b) nounwind {
 ; LA32-NEXT:    lu12i.w $a4, 15
 ; LA32-NEXT:    ori $a4, $a4, 4095
 ; LA32-NEXT:    sll.w $a4, $a4, $a0
-; LA32-NEXT:    slli.w $a1, $a1, 16
-; LA32-NEXT:    srai.w $a1, $a1, 16
+; LA32-NEXT:    ext.w.h $a1, $a1
 ; LA32-NEXT:    sll.w $a1, $a1, $a0
 ; LA32-NEXT:    ori $a5, $zero, 16
 ; LA32-NEXT:    sub.w $a3, $a5, $a3
@@ -1268,8 +1264,7 @@ define i8 @atomicrmw_max_i8_release(ptr %a, i8 %b) nounwind {
 ; LA32-NEXT:    andi $a3, $a0, 24
 ; LA32-NEXT:    ori $a4, $zero, 255
 ; LA32-NEXT:    sll.w $a4, $a4, $a0
-; LA32-NEXT:    slli.w $a1, $a1, 24
-; LA32-NEXT:    srai.w $a1, $a1, 24
+; LA32-NEXT:    ext.w.b $a1, $a1
 ; LA32-NEXT:    sll.w $a1, $a1, $a0
 ; LA32-NEXT:    xori $a3, $a3, 24
 ; LA32-NEXT:  .LBB24_1: # =>This Inner Loop Header: Depth=1
@@ -1331,8 +1326,7 @@ define i16 @atomicrmw_max_i16_release(ptr %a, i16 %b) nounwind {
 ; LA32-NEXT:    lu12i.w $a4, 15
 ; LA32-NEXT:    ori $a4, $a4, 4095
 ; LA32-NEXT:    sll.w $a4, $a4, $a0
-; LA32-NEXT:    slli.w $a1, $a1, 16
-; LA32-NEXT:    srai.w $a1, $a1, 16
+; LA32-NEXT:    ext.w.h $a1, $a1
 ; LA32-NEXT:    sll.w $a1, $a1, $a0
 ; LA32-NEXT:    ori $a5, $zero, 16
 ; LA32-NEXT:    sub.w $a3, $a5, $a3
@@ -1490,8 +1484,7 @@ define i8 @atomicrmw_min_i8_release(ptr %a, i8 %b) nounwind {
 ; LA32-NEXT:    andi $a3, $a0, 24
 ; LA32-NEXT:    ori $a4, $zero, 255
 ; LA32-NEXT:    sll.w $a4, $a4, $a0
-; LA32-NEXT:    slli.w $a1, $a1, 24
-; LA32-NEXT:    srai.w $a1, $a1, 24
+; LA32-NEXT:    ext.w.b $a1, $a1
 ; LA32-NEXT:    sll.w $a1, $a1, $a0
 ; LA32-NEXT:    xori $a3, $a3, 24
 ; LA32-NEXT:  .LBB28_1: # =>This Inner Loop Header: Depth=1
@@ -1553,8 +1546,7 @@ define i16 @atomicrmw_min_i16_release(ptr %a, i16 %b) nounwind {
 ; LA32-NEXT:    lu12i.w $a4, 15
 ; LA32-NEXT:    ori $a4, $a4, 4095
 ; LA32-NEXT:    sll.w $a4, $a4, $a0
-; LA32-NEXT:    slli.w $a1, $a1, 16
-; LA32-NEXT:    srai.w $a1, $a1, 16
+; LA32-NEXT:    ext.w.h $a1, $a1
 ; LA32-NEXT:    sll.w $a1, $a1, $a0
 ; LA32-NEXT:    ori $a5, $zero, 16
 ; LA32-NEXT:    sub.w $a3, $a5, $a3
@@ -2118,8 +2110,7 @@ define i8 @atomicrmw_max_i8_acq_rel(ptr %a, i8 %b) nounwind {
 ; LA32-NEXT:    andi $a3, $a0, 24
 ; LA32-NEXT:    ori $a4, $zero, 255
 ; LA32-NEXT:    sll.w $a4, $a4, $a0
-; LA32-NEXT:    slli.w $a1, $a1, 24
-; LA32-NEXT:    srai.w $a1, $a1, 24
+; LA32-NEXT:    ext.w.b $a1, $a1
 ; LA32-NEXT:    sll.w $a1, $a1, $a0
 ; LA32-NEXT:    xori $a3, $a3, 24
 ; LA32-NEXT:  .LBB40_1: # =>This Inner Loop Header: Depth=1
@@ -2181,8 +2172,7 @@ define i16 @atomicrmw_max_i16_acq_rel(ptr %a, i16 %b) nounwind {
 ; LA32-NEXT:    lu12i.w $a4, 15
 ; LA32-NEXT:    ori $a4, $a4, 4095
 ; LA32-NEXT:    sll.w $a4, $a4, $a0
-; LA32-NEXT:    slli.w $a1, $a1, 16
-; LA32-NEXT:    srai.w $a1, $a1, 16
+; LA32-NEXT:    ext.w.h $a1, $a1
 ; LA32-NEXT:    sll.w $a1, $a1, $a0
 ; LA32-NEXT:    ori $a5, $zero, 16
 ; LA32-NEXT:    sub.w $a3, $a5, $a3
@@ -2340,8 +2330,7 @@ define i8 @atomicrmw_min_i8_acq_rel(ptr %a, i8 %b) nounwind {
 ; LA32-NEXT:    andi $a3, $a0, 24
 ; LA32-NEXT:    ori $a4, $zero, 255
 ; LA32-NEXT:    sll.w $a4, $a4, $a0
-; LA32-NEXT:    slli.w $a1, $a1, 24
-; LA32-NEXT:    srai.w $a1, $a1, 24
+; LA32-NEXT:    ext.w.b $a1, $a1
 ; LA32-NEXT:    sll.w $a1, $a1, $a0
 ; LA32-NEXT:    xori $a3, $a3, 24
 ; LA32-NEXT:  .LBB44_1: # =>This Inner Loop Header: Depth=1
@@ -2403,8 +2392,7 @@ define i16 @atomicrmw_min_i16_acq_rel(ptr %a, i16 %b) nounwind {
 ; LA32-NEXT:    lu12i.w $a4, 15
 ; LA32-NEXT:    ori $a4, $a4, 4095
 ; LA32-NEXT:    sll.w $a4, $a4, $a0
-; LA32-NEXT:    slli.w $a1, $a1, 16
-; LA32-NEXT:    srai.w $a1, $a1, 16
+; LA32-NEXT:    ext.w.h $a1, $a1
 ; LA32-NEXT:    sll.w $a1, $a1, $a0
 ; LA32-NEXT:    ori $a5, $zero, 16
 ; LA32-NEXT:    sub.w $a3, $a5, $a3
@@ -2968,8 +2956,7 @@ define i8 @atomicrmw_max_i8_seq_cst(ptr %a, i8 %b) nounwind {
 ; LA32-NEXT:    andi $a3, $a0, 24
 ; LA32-NEXT:    ori $a4, $zero, 255
 ; LA32-NEXT:    sll.w $a4, $a4, $a0
-; LA32-NEXT:    slli.w $a1, $a1, 24
-; LA32-NEXT:    srai.w $a1, $a1, 24
+; LA32-NEXT:    ext.w.b $a1, $a1
 ; LA32-NEXT:    sll.w $a1, $a1, $a0
 ; LA32-NEXT:    xori $a3, $a3, 24
 ; LA32-NEXT:  .LBB56_1: # =>This Inner Loop Header: Depth=1
@@ -3031,8 +3018,7 @@ define i16 @atomicrmw_max_i16_seq_cst(ptr %a, i16 %b) nounwind {
 ; LA32-NEXT:    lu12i.w $a4, 15
 ; LA32-NEXT:    ori $a4, $a4, 4095
 ; LA32-NEXT:    sll.w $a4, $a4, $a0
-; LA32-NEXT:    slli.w $a1, $a1, 16
-; LA32-NEXT:    srai.w $a1, $a1, 16
+; LA32-NEXT:    ext.w.h $a1, $a1
 ; LA32-NEXT:    sll.w $a1, $a1, $a0
 ; LA32-NEXT:    ori $a5, $zero, 16
 ; LA32-NEXT:    sub.w $a3, $a5, $a3
@@ -3190,8 +3176,7 @@ define i8 @atomicrmw_min_i8_seq_cst(ptr %a, i8 %b) nounwind {
 ; LA32-NEXT:    andi $a3, $a0, 24
 ; LA32-NEXT:    ori $a4, $zero, 255
 ; LA32-NEXT:    sll.w $a4, $a4, $a0
-; LA32-NEXT:    slli.w $a1, $a1, 24
-; LA32-NEXT:    srai.w $a1, $a1, 24
+; LA32-NEXT:    ext.w.b $a1, $a1
 ; LA32-NEXT:    sll.w $a1, $a1, $a0
 ; LA32-NEXT:    xori $a3, $a3, 24
 ; LA32-NEXT:  .LBB60_1: # =>This Inner Loop Header: Depth=1
@@ -3253,8 +3238,7 @@ define i16 @atomicrmw_min_i16_seq_cst(ptr %a, i16 %b) nounwind {
 ; LA32-NEXT:    lu12i.w $a4, 15
 ; LA32-NEXT:    ori $a4, $a4, 4095
 ; LA32-NEXT:    sll.w $a4, $a4, $a0
-; LA32-NEXT:    slli.w $a1, $a1, 16
-; LA32-NEXT:    srai.w $a1, $a1, 16
+; LA32-NEXT:    ext.w.h $a1, $a1
 ; LA32-NEXT:    sll.w $a1, $a1, $a0
 ; LA32-NEXT:    ori $a5, $zero, 16
 ; LA32-NEXT:    sub.w $a3, $a5, $a3
@@ -3818,8 +3802,7 @@ define i8 @atomicrmw_max_i8_monotonic(ptr %a, i8 %b) nounwind {
 ; LA32-NEXT:    andi $a3, $a0, 24
 ; LA32-NEXT:    ori $a4, $zero, 255
 ; LA32-NEXT:    sll.w $a4, $a4, $a0
-; LA32-NEXT:    slli.w $a1, $a1, 24
-; LA32-NEXT:    srai.w $a1, $a1, 24
+; LA32-NEXT:    ext.w.b $a1, $a1
 ; LA32-NEXT:    sll.w $a1, $a1, $a0
 ; LA32-NEXT:    xori $a3, $a3, 24
 ; LA32-NEXT:  .LBB72_1: # =>This Inner Loop Header: Depth=1
@@ -3881,8 +3864,7 @@ define i16 @atomicrmw_max_i16_monotonic(ptr %a, i16 %b) nounwind {
 ; LA32-NEXT:    lu12i.w $a4, 15
 ; LA32-NEXT:    ori $a4, $a4, 4095
 ; LA32-NEXT:    sll.w $a4, $a4, $a0
-; LA32-NEXT:    slli.w $a1, $a1, 16
-; LA32-NEXT:    srai.w $a1, $a1, 16
+; LA32-NEXT:    ext.w.h $a1, $a1
 ; LA32-NEXT:    sll.w $a1, $a1, $a0
 ; LA32-NEXT:    ori $a5, $zero, 16
 ; LA32-NEXT:    sub.w $a3, $a5, $a3
@@ -4040,8 +4022,7 @@ define i8 @atomicrmw_min_i8_monotonic(ptr %a, i8 %b) nounwind {
 ; LA32-NEXT:    andi $a3, $a0, 24
 ; LA32-NEXT:    ori $a4, $zero, 255
 ; LA32-NEXT:    sll.w $a4, $a4, $a0
-; LA32-NEXT:    slli.w $a1, $a1, 24
-; LA32-NEXT:    srai.w $a1, $a1, 24
+; LA32-NEXT:    ext.w.b $a1, $a1
 ; LA32-NEXT:    sll.w $a1, $a1, $a0
 ; LA32-NEXT:    xori $a3, $a3, 24
 ; LA32-NEXT:  .LBB76_1: # =>This Inner Loop Header: Depth=1
@@ -4103,8 +4084,7 @@ define i16 @atomicrmw_min_i16_monotonic(ptr %a, i16 %b) nounwind {
 ; LA32-NEXT:    lu12i.w $a4, 15
 ; LA32-NEXT:    ori $a4, $a4, 4095
 ; LA32-NEXT:    sll.w $a4, $a4, $a0
-; LA32-NEXT:    slli.w $a1, $a1, 16
-; LA32-NEXT:    srai.w $a1, $a1, 16
+; LA32-NEXT:    ext.w.h $a1, $a1
 ; LA32-NEXT:    sll.w $a1, $a1, $a0
 ; LA32-NEXT:    ori $a5, $zero, 16
 ; LA32-NEXT:    sub.w $a3, $a5, $a3

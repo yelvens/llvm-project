@@ -19,8 +19,7 @@ define i1 @ashr_i1(i1 %x, i1 %y) {
 define i8 @ashr_i8(i8 %x, i8 %y) {
 ; LA32-LABEL: ashr_i8:
 ; LA32:       # %bb.0:
-; LA32-NEXT:    slli.w $a0, $a0, 24
-; LA32-NEXT:    srai.w $a0, $a0, 24
+; LA32-NEXT:    ext.w.b $a0, $a0
 ; LA32-NEXT:    sra.w $a0, $a0, $a1
 ; LA32-NEXT:    ret
 ;
@@ -36,8 +35,7 @@ define i8 @ashr_i8(i8 %x, i8 %y) {
 define i16 @ashr_i16(i16 %x, i16 %y) {
 ; LA32-LABEL: ashr_i16:
 ; LA32:       # %bb.0:
-; LA32-NEXT:    slli.w $a0, $a0, 16
-; LA32-NEXT:    srai.w $a0, $a0, 16
+; LA32-NEXT:    ext.w.h $a0, $a0
 ; LA32-NEXT:    sra.w $a0, $a0, $a1
 ; LA32-NEXT:    ret
 ;

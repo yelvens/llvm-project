@@ -420,6 +420,28 @@ bool LoongArchLateBranchOpt::foldSextAndAlsl(MachineBasicBlock &MBB) const {
       }
     }
 
+    // slli.w + srai.w 24/16 -> ext.w.b/h
+    if (MI.getOpcode() == LoongArch::SLLI_W && MI.getNumOperands() >= 3 &&
+        MI.getOperand(2).isImm() &&
+        (MI.getOperand(2).getImm() == 24 || MI.getOperand(2).getImm() == 16)) {
+      int64_t Sh = MI.getOperand(2).getImm();
+      Register Rd = MI.getOperand(0).getReg();
+      Register Rj = MI.getOperand(1).getReg();
+      if (Next.getOpcode() == LoongArch::SRAI_W && Next.getNumOperands() >= 3 &&
+          Next.getOperand(0).getReg() == Rd &&
+          Next.getOperand(1).getReg() == Rd && Next.getOperand(2).isImm() &&
+          Next.getOperand(2).getImm() == Sh) {
+        Next.eraseFromParent();
+        MI.setDesc(TII->get(Sh == 24 ? LoongArch::EXT_W_B
+                                     : LoongArch::EXT_W_H));
+        MI.getOperand(1).setReg(Rj);
+        MI.removeOperand(2);
+        I = After;
+        Changed = true;
+        continue;
+      }
+    }
+
     if (MI.getOpcode() != LoongArch::SLLI_D || MI.getNumOperands() < 3 ||
         !MI.getOperand(2).isImm())
       continue;

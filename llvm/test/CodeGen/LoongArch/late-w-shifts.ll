@@ -6,8 +6,7 @@ define i8 @ashr_i8(i8 %x, i8 %y) {
 }
 
 ; CHECK-LABEL: ashr_i8:
-; CHECK: slli.w $a0, $a0, 24
-; CHECK-NEXT: srai.w $a0, $a0, 24
+; CHECK: ext.w.b $a0, $a0
 ; CHECK-NEXT: sra.w $a0, $a0, $a1
 
 define i16 @ashr_i16(i16 %x, i16 %y) {
@@ -16,6 +15,5 @@ define i16 @ashr_i16(i16 %x, i16 %y) {
 }
 
 ; CHECK-LABEL: ashr_i16:
-; CHECK: slli.w $a0, $a0, 16
-; CHECK-NEXT: srai.w $a0, $a0, 16
+; CHECK: ext.w.h $a0, $a0
 ; CHECK-NEXT: sra.w $a0, $a0, $a1

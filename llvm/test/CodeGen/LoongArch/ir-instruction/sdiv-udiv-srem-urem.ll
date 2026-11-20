@@ -43,10 +43,8 @@ entry:
 define i8 @sdiv_i8(i8 %a, i8 %b) {
 ; LA32R-LABEL: sdiv_i8:
 ; LA32R:       # %bb.0: # %entry
-; LA32R-NEXT:    slli.w $a1, $a1, 24
-; LA32R-NEXT:    srai.w $a1, $a1, 24
-; LA32R-NEXT:    slli.w $a0, $a0, 24
-; LA32R-NEXT:    srai.w $a0, $a0, 24
+; LA32R-NEXT:    ext.w.b $a1, $a1
+; LA32R-NEXT:    ext.w.b $a0, $a0
 ; LA32R-NEXT:    div.w $a0, $a0, $a1
 ; LA32R-NEXT:    ret
 ;
@@ -66,10 +64,8 @@ define i8 @sdiv_i8(i8 %a, i8 %b) {
 ;
 ; LA32R-TRAP-LABEL: sdiv_i8:
 ; LA32R-TRAP:       # %bb.0: # %entry
-; LA32R-TRAP-NEXT:    slli.w $a1, $a1, 24
-; LA32R-TRAP-NEXT:    srai.w $a1, $a1, 24
-; LA32R-TRAP-NEXT:    slli.w $a0, $a0, 24
-; LA32R-TRAP-NEXT:    srai.w $a0, $a0, 24
+; LA32R-TRAP-NEXT:    ext.w.b $a1, $a1
+; LA32R-TRAP-NEXT:    ext.w.b $a0, $a0
 ; LA32R-TRAP-NEXT:    div.w $a0, $a0, $a1
 ; LA32R-TRAP-NEXT:    bne $a1, $zero, .LBB1_2
 ; LA32R-TRAP-NEXT:  # %bb.1: # %entry
@@ -106,10 +102,8 @@ entry:
 define i16 @sdiv_i16(i16 %a, i16 %b) {
 ; LA32R-LABEL: sdiv_i16:
 ; LA32R:       # %bb.0: # %entry
-; LA32R-NEXT:    slli.w $a1, $a1, 16
-; LA32R-NEXT:    srai.w $a1, $a1, 16
-; LA32R-NEXT:    slli.w $a0, $a0, 16
-; LA32R-NEXT:    srai.w $a0, $a0, 16
+; LA32R-NEXT:    ext.w.h $a1, $a1
+; LA32R-NEXT:    ext.w.h $a0, $a0
 ; LA32R-NEXT:    div.w $a0, $a0, $a1
 ; LA32R-NEXT:    ret
 ;
@@ -129,10 +123,8 @@ define i16 @sdiv_i16(i16 %a, i16 %b) {
 ;
 ; LA32R-TRAP-LABEL: sdiv_i16:
 ; LA32R-TRAP:       # %bb.0: # %entry
-; LA32R-TRAP-NEXT:    slli.w $a1, $a1, 16
-; LA32R-TRAP-NEXT:    srai.w $a1, $a1, 16
-; LA32R-TRAP-NEXT:    slli.w $a0, $a0, 16
-; LA32R-TRAP-NEXT:    srai.w $a0, $a0, 16
+; LA32R-TRAP-NEXT:    ext.w.h $a1, $a1
+; LA32R-TRAP-NEXT:    ext.w.h $a0, $a0
 ; LA32R-TRAP-NEXT:    div.w $a0, $a0, $a1
 ; LA32R-TRAP-NEXT:    bne $a1, $zero, .LBB2_2
 ; LA32R-TRAP-NEXT:  # %bb.1: # %entry
@@ -873,10 +865,8 @@ entry:
 define i8 @srem_i8(i8 %a, i8 %b) {
 ; LA32R-LABEL: srem_i8:
 ; LA32R:       # %bb.0: # %entry
-; LA32R-NEXT:    slli.w $a1, $a1, 24
-; LA32R-NEXT:    srai.w $a1, $a1, 24
-; LA32R-NEXT:    slli.w $a0, $a0, 24
-; LA32R-NEXT:    srai.w $a0, $a0, 24
+; LA32R-NEXT:    ext.w.b $a1, $a1
+; LA32R-NEXT:    ext.w.b $a0, $a0
 ; LA32R-NEXT:    mod.w $a0, $a0, $a1
 ; LA32R-NEXT:    ret
 ;
@@ -896,10 +886,8 @@ define i8 @srem_i8(i8 %a, i8 %b) {
 ;
 ; LA32R-TRAP-LABEL: srem_i8:
 ; LA32R-TRAP:       # %bb.0: # %entry
-; LA32R-TRAP-NEXT:    slli.w $a1, $a1, 24
-; LA32R-TRAP-NEXT:    srai.w $a1, $a1, 24
-; LA32R-TRAP-NEXT:    slli.w $a0, $a0, 24
-; LA32R-TRAP-NEXT:    srai.w $a0, $a0, 24
+; LA32R-TRAP-NEXT:    ext.w.b $a1, $a1
+; LA32R-TRAP-NEXT:    ext.w.b $a0, $a0
 ; LA32R-TRAP-NEXT:    mod.w $a0, $a0, $a1
 ; LA32R-TRAP-NEXT:    bne $a1, $zero, .LBB17_2
 ; LA32R-TRAP-NEXT:  # %bb.1: # %entry
@@ -936,10 +924,8 @@ entry:
 define i16 @srem_i16(i16 %a, i16 %b) {
 ; LA32R-LABEL: srem_i16:
 ; LA32R:       # %bb.0: # %entry
-; LA32R-NEXT:    slli.w $a1, $a1, 16
-; LA32R-NEXT:    srai.w $a1, $a1, 16
-; LA32R-NEXT:    slli.w $a0, $a0, 16
-; LA32R-NEXT:    srai.w $a0, $a0, 16
+; LA32R-NEXT:    ext.w.h $a1, $a1
+; LA32R-NEXT:    ext.w.h $a0, $a0
 ; LA32R-NEXT:    mod.w $a0, $a0, $a1
 ; LA32R-NEXT:    ret
 ;
@@ -959,10 +945,8 @@ define i16 @srem_i16(i16 %a, i16 %b) {
 ;
 ; LA32R-TRAP-LABEL: srem_i16:
 ; LA32R-TRAP:       # %bb.0: # %entry
-; LA32R-TRAP-NEXT:    slli.w $a1, $a1, 16
-; LA32R-TRAP-NEXT:    srai.w $a1, $a1, 16
-; LA32R-TRAP-NEXT:    slli.w $a0, $a0, 16
-; LA32R-TRAP-NEXT:    srai.w $a0, $a0, 16
+; LA32R-TRAP-NEXT:    ext.w.h $a1, $a1
+; LA32R-TRAP-NEXT:    ext.w.h $a0, $a0
 ; LA32R-TRAP-NEXT:    mod.w $a0, $a0, $a1
 ; LA32R-TRAP-NEXT:    bne $a1, $zero, .LBB18_2
 ; LA32R-TRAP-NEXT:  # %bb.1: # %entry
