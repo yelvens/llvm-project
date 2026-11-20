@@ -60,7 +60,7 @@ attributes #0 = { nocallback nofree nosync nounwind willreturn memory(argmem: re
 attributes #1 = { nocallback nocreateundeforpoison nofree nosync nounwind speculatable willreturn memory(none) }
 
 ; CHECK-LABEL: sxread:
-; CHECK: addi.d $a1, $sp, 56
-; CHECK-NEXT: vst $vr0, $a1, 0
-; CHECK: vst $vr0, $a1, 16
-; CHECK: vst $vr0, $a1, 32
+; CHECK-NOT: addi.d $a1, $sp, 56
+; CHECK: vst $vr0, $sp, 56
+; CHECK: vst $vr0, $sp, 72
+; CHECK: vst $vr0, $sp, 88
