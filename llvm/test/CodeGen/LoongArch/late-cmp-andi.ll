@@ -11,5 +11,4 @@ define i32 @fpclass_zext(float %x) {
 ; CHECK-LABEL: fpclass_zext:
 ; CHECK: andi $a0, $a0, 1
 ; CHECK: sltu $a0, $zero, $a0
-; CHECK-NEXT: andi $a0, $a0, 1
 ; CHECK-NEXT: ret

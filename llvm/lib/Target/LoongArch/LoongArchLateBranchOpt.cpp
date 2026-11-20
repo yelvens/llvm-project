@@ -41,6 +41,7 @@ private:
   bool foldStackAddress(MachineBasicBlock &MBB) const;
   bool foldIndexedMem(MachineBasicBlock &MBB) const;
   bool foldSextAndAlsl(MachineBasicBlock &MBB) const;
+  bool foldScalarExtra(MachineBasicBlock &MBB) const;
   bool valueEscapes(MachineBasicBlock &MBB, Register Reg) const;
 
   const LoongArchInstrInfo *TII = nullptr;
@@ -444,10 +445,41 @@ bool LoongArchLateBranchOpt::foldSextAndAlsl(MachineBasicBlock &MBB) const {
   return Changed;
 }
 
+bool LoongArchLateBranchOpt::foldScalarExtra(MachineBasicBlock &MBB) const {
+  bool Changed = false;
+
+  for (auto I = MBB.begin(), E = MBB.end(); I != E;) {
+    MachineInstr &MI = *I++;
+    if (I == E)
+      break;
+    MachineInstr &Next = *I;
+    auto After = std::next(I);
+
+    // slt/sltu/slti/sltui + andi rd, rd, 1 -> the compare itself
+    if ((MI.getOpcode() == LoongArch::SLT ||
+         MI.getOpcode() == LoongArch::SLTU ||
+         MI.getOpcode() == LoongArch::SLTI ||
+         MI.getOpcode() == LoongArch::SLTUI) &&
+        MI.getNumOperands() >= 1 && MI.getOperand(0).isReg() &&
+        Next.getOpcode() == LoongArch::ANDI && Next.getNumOperands() >= 3 &&
+        Next.getOperand(0).isReg() && Next.getOperand(1).isReg() &&
+        Next.getOperand(0).getReg() == MI.getOperand(0).getReg() &&
+        Next.getOperand(1).getReg() == MI.getOperand(0).getReg() &&
+        Next.getOperand(2).isImm() && Next.getOperand(2).getImm() == 1) {
+      Next.eraseFromParent();
+      I = After;
+      Changed = true;
+      continue;
+    }
+  }
+  return Changed;
+}
+
 bool LoongArchLateBranchOpt::runOnBasicBlock(MachineBasicBlock &MBB) const {
   bool Changed = foldStackAddress(MBB);
   Changed |= foldIndexedMem(MBB);
   Changed |= foldSextAndAlsl(MBB);
+  Changed |= foldScalarExtra(MBB);
 
   MachineBasicBlock *TBB, *FBB;
   SmallVector<MachineOperand, 4> Cond;
