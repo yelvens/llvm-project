@@ -9,14 +9,12 @@
 define void @init_globals(i32 %v) {
 ; CHECK-LABEL: init_globals:
 ; CHECK:       # %bb.0:
-; CHECK-NEXT:    pcalau12i $a1, %pc_hi20(g1)
-; CHECK-NEXT:    st.w $a0, $a1, %pc_lo12(g1)
-; CHECK-NEXT:    pcalau12i $a1, %pc_hi20(g2)
-; CHECK-NEXT:    st.w $a0, $a1, %pc_lo12(g2)
-; CHECK-NEXT:    pcalau12i $a1, %pc_hi20(g3)
-; CHECK-NEXT:    st.w $a0, $a1, %pc_lo12(g3)
-; CHECK-NEXT:    pcalau12i $a1, %pc_hi20(g4)
-; CHECK-NEXT:    st.w $a0, $a1, %pc_lo12(g4)
+; CHECK-NEXT:    pcalau12i $a1, %pc_hi20(.L_MergedGlobals)
+; CHECK-NEXT:    addi.d $a1, $a1, %pc_lo12(.L_MergedGlobals)
+; CHECK-NEXT:    st.w $a0, $a1, 0
+; CHECK-NEXT:    st.w $a0, $a1, 4
+; CHECK-NEXT:    st.w $a0, $a1, 8
+; CHECK-NEXT:    st.w $a0, $a1, 12
 ; CHECK-NEXT:    ret
   store i32 %v, ptr @g1, align 4
   store i32 %v, ptr @g2, align 4

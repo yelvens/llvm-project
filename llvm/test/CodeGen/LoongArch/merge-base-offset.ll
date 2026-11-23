@@ -12,22 +12,22 @@ define dso_local signext i8 @load_s8() nounwind {
 ; LA32-LABEL: load_s8:
 ; LA32:       # %bb.0: # %entry
 ; LA32-NEXT:  .Lpcadd_hi0:
-; LA32-NEXT:    pcaddu12i $a0, %pcadd_hi20(g_i8)
+; LA32-NEXT:    pcaddu12i $a0, %pcadd_hi20(.L_MergedGlobals)
 ; LA32-NEXT:    ld.b $a0, $a0, %pcadd_lo12(.Lpcadd_hi0)
 ; LA32-NEXT:    ret
 ;
 ; LA64-LABEL: load_s8:
 ; LA64:       # %bb.0: # %entry
-; LA64-NEXT:    pcalau12i $a0, %pc_hi20(g_i8)
-; LA64-NEXT:    ld.b $a0, $a0, %pc_lo12(g_i8)
+; LA64-NEXT:    pcalau12i $a0, %pc_hi20(.L_MergedGlobals)
+; LA64-NEXT:    ld.b $a0, $a0, %pc_lo12(.L_MergedGlobals)
 ; LA64-NEXT:    ret
 ;
 ; LA64-LARGE-LABEL: load_s8:
 ; LA64-LARGE:       # %bb.0: # %entry
-; LA64-LARGE-NEXT:    pcalau12i $a0, %pc_hi20(g_i8)
-; LA64-LARGE-NEXT:    addi.d $a1, $zero, %pc_lo12(g_i8)
-; LA64-LARGE-NEXT:    lu32i.d $a1, %pc64_lo20(g_i8)
-; LA64-LARGE-NEXT:    lu52i.d $a1, $a1, %pc64_hi12(g_i8)
+; LA64-LARGE-NEXT:    pcalau12i $a0, %pc_hi20(.L_MergedGlobals)
+; LA64-LARGE-NEXT:    addi.d $a1, $zero, %pc_lo12(.L_MergedGlobals)
+; LA64-LARGE-NEXT:    lu32i.d $a1, %pc64_lo20(.L_MergedGlobals)
+; LA64-LARGE-NEXT:    lu52i.d $a1, $a1, %pc64_hi12(.L_MergedGlobals)
 ; LA64-LARGE-NEXT:    ldx.b $a0, $a1, $a0
 ; LA64-LARGE-NEXT:    ret
 entry:
@@ -39,22 +39,22 @@ define dso_local zeroext i8 @load_u8() nounwind {
 ; LA32-LABEL: load_u8:
 ; LA32:       # %bb.0: # %entry
 ; LA32-NEXT:  .Lpcadd_hi1:
-; LA32-NEXT:    pcaddu12i $a0, %pcadd_hi20(g_i8)
+; LA32-NEXT:    pcaddu12i $a0, %pcadd_hi20(.L_MergedGlobals)
 ; LA32-NEXT:    ld.bu $a0, $a0, %pcadd_lo12(.Lpcadd_hi1)
 ; LA32-NEXT:    ret
 ;
 ; LA64-LABEL: load_u8:
 ; LA64:       # %bb.0: # %entry
-; LA64-NEXT:    pcalau12i $a0, %pc_hi20(g_i8)
-; LA64-NEXT:    ld.bu $a0, $a0, %pc_lo12(g_i8)
+; LA64-NEXT:    pcalau12i $a0, %pc_hi20(.L_MergedGlobals)
+; LA64-NEXT:    ld.bu $a0, $a0, %pc_lo12(.L_MergedGlobals)
 ; LA64-NEXT:    ret
 ;
 ; LA64-LARGE-LABEL: load_u8:
 ; LA64-LARGE:       # %bb.0: # %entry
-; LA64-LARGE-NEXT:    pcalau12i $a0, %pc_hi20(g_i8)
-; LA64-LARGE-NEXT:    addi.d $a1, $zero, %pc_lo12(g_i8)
-; LA64-LARGE-NEXT:    lu32i.d $a1, %pc64_lo20(g_i8)
-; LA64-LARGE-NEXT:    lu52i.d $a1, $a1, %pc64_hi12(g_i8)
+; LA64-LARGE-NEXT:    pcalau12i $a0, %pc_hi20(.L_MergedGlobals)
+; LA64-LARGE-NEXT:    addi.d $a1, $zero, %pc_lo12(.L_MergedGlobals)
+; LA64-LARGE-NEXT:    lu32i.d $a1, %pc64_lo20(.L_MergedGlobals)
+; LA64-LARGE-NEXT:    lu52i.d $a1, $a1, %pc64_hi12(.L_MergedGlobals)
 ; LA64-LARGE-NEXT:    ldx.bu $a0, $a1, $a0
 ; LA64-LARGE-NEXT:    ret
 entry:
@@ -66,24 +66,24 @@ define dso_local void @store_i8() nounwind {
 ; LA32-LABEL: store_i8:
 ; LA32:       # %bb.0: # %entry
 ; LA32-NEXT:  .Lpcadd_hi2:
-; LA32-NEXT:    pcaddu12i $a0, %pcadd_hi20(g_i8)
+; LA32-NEXT:    pcaddu12i $a0, %pcadd_hi20(.L_MergedGlobals)
 ; LA32-NEXT:    ori $a1, $zero, 1
 ; LA32-NEXT:    st.b $a1, $a0, %pcadd_lo12(.Lpcadd_hi2)
 ; LA32-NEXT:    ret
 ;
 ; LA64-LABEL: store_i8:
 ; LA64:       # %bb.0: # %entry
-; LA64-NEXT:    pcalau12i $a0, %pc_hi20(g_i8)
+; LA64-NEXT:    pcalau12i $a0, %pc_hi20(.L_MergedGlobals)
 ; LA64-NEXT:    ori $a1, $zero, 1
-; LA64-NEXT:    st.b $a1, $a0, %pc_lo12(g_i8)
+; LA64-NEXT:    st.b $a1, $a0, %pc_lo12(.L_MergedGlobals)
 ; LA64-NEXT:    ret
 ;
 ; LA64-LARGE-LABEL: store_i8:
 ; LA64-LARGE:       # %bb.0: # %entry
-; LA64-LARGE-NEXT:    pcalau12i $a0, %pc_hi20(g_i8)
-; LA64-LARGE-NEXT:    addi.d $a1, $zero, %pc_lo12(g_i8)
-; LA64-LARGE-NEXT:    lu32i.d $a1, %pc64_lo20(g_i8)
-; LA64-LARGE-NEXT:    lu52i.d $a1, $a1, %pc64_hi12(g_i8)
+; LA64-LARGE-NEXT:    pcalau12i $a0, %pc_hi20(.L_MergedGlobals)
+; LA64-LARGE-NEXT:    addi.d $a1, $zero, %pc_lo12(.L_MergedGlobals)
+; LA64-LARGE-NEXT:    lu32i.d $a1, %pc64_lo20(.L_MergedGlobals)
+; LA64-LARGE-NEXT:    lu52i.d $a1, $a1, %pc64_hi12(.L_MergedGlobals)
 ; LA64-LARGE-NEXT:    ori $a2, $zero, 1
 ; LA64-LARGE-NEXT:    stx.b $a2, $a1, $a0
 ; LA64-LARGE-NEXT:    ret
@@ -560,33 +560,29 @@ define dso_local void @copy_i32x4() nounwind {
 ; LA32-LABEL: copy_i32x4:
 ; LA32:       # %bb.0: # %entry
 ; LA32-NEXT:  .Lpcadd_hi18:
-; LA32-NEXT:    pcaddu12i $a0, %pcadd_hi20(g_i32x4_src)
-; LA32-NEXT:    vld $vr0, $a0, %pcadd_lo12(.Lpcadd_hi18)
-; LA32-NEXT:  .Lpcadd_hi19:
-; LA32-NEXT:    pcaddu12i $a0, %pcadd_hi20(g_i32x4_dst)
-; LA32-NEXT:    vst $vr0, $a0, %pcadd_lo12(.Lpcadd_hi19)
+; LA32-NEXT:    pcaddu12i $a0, %pcadd_hi20(.L_MergedGlobals)
+; LA32-NEXT:    addi.w $a0, $a0, %pcadd_lo12(.Lpcadd_hi18)
+; LA32-NEXT:    vld $vr0, $a0, 16
+; LA32-NEXT:    vst $vr0, $a0, 32
 ; LA32-NEXT:    ret
 ;
 ; LA64-LABEL: copy_i32x4:
 ; LA64:       # %bb.0: # %entry
-; LA64-NEXT:    pcalau12i $a0, %pc_hi20(g_i32x4_src)
-; LA64-NEXT:    vld $vr0, $a0, %pc_lo12(g_i32x4_src)
-; LA64-NEXT:    pcalau12i $a0, %pc_hi20(g_i32x4_dst)
-; LA64-NEXT:    vst $vr0, $a0, %pc_lo12(g_i32x4_dst)
+; LA64-NEXT:    pcalau12i $a0, %pc_hi20(.L_MergedGlobals)
+; LA64-NEXT:    addi.d $a0, $a0, %pc_lo12(.L_MergedGlobals)
+; LA64-NEXT:    vld $vr0, $a0, 16
+; LA64-NEXT:    vst $vr0, $a0, 32
 ; LA64-NEXT:    ret
 ;
 ; LA64-LARGE-LABEL: copy_i32x4:
 ; LA64-LARGE:       # %bb.0: # %entry
-; LA64-LARGE-NEXT:    pcalau12i $a0, %pc_hi20(g_i32x4_src)
-; LA64-LARGE-NEXT:    addi.d $a1, $zero, %pc_lo12(g_i32x4_src)
-; LA64-LARGE-NEXT:    lu32i.d $a1, %pc64_lo20(g_i32x4_src)
-; LA64-LARGE-NEXT:    lu52i.d $a1, $a1, %pc64_hi12(g_i32x4_src)
-; LA64-LARGE-NEXT:    vldx $vr0, $a1, $a0
-; LA64-LARGE-NEXT:    pcalau12i $a0, %pc_hi20(g_i32x4_dst)
-; LA64-LARGE-NEXT:    addi.d $a1, $zero, %pc_lo12(g_i32x4_dst)
-; LA64-LARGE-NEXT:    lu32i.d $a1, %pc64_lo20(g_i32x4_dst)
-; LA64-LARGE-NEXT:    lu52i.d $a1, $a1, %pc64_hi12(g_i32x4_dst)
-; LA64-LARGE-NEXT:    vstx $vr0, $a1, $a0
+; LA64-LARGE-NEXT:    pcalau12i $a0, %pc_hi20(.L_MergedGlobals)
+; LA64-LARGE-NEXT:    addi.d $a1, $zero, %pc_lo12(.L_MergedGlobals)
+; LA64-LARGE-NEXT:    lu32i.d $a1, %pc64_lo20(.L_MergedGlobals)
+; LA64-LARGE-NEXT:    lu52i.d $a1, $a1, %pc64_hi12(.L_MergedGlobals)
+; LA64-LARGE-NEXT:    add.d $a0, $a1, $a0
+; LA64-LARGE-NEXT:    vld $vr0, $a0, 16
+; LA64-LARGE-NEXT:    vst $vr0, $a0, 32
 ; LA64-LARGE-NEXT:    ret
 entry:
   %0 = load <4 x i32>, ptr @g_i32x4_src, align 16
@@ -600,34 +596,30 @@ entry:
 define dso_local void @copy_i32x8() nounwind {
 ; LA32-LABEL: copy_i32x8:
 ; LA32:       # %bb.0: # %entry
-; LA32-NEXT:  .Lpcadd_hi20:
-; LA32-NEXT:    pcaddu12i $a0, %pcadd_hi20(g_i32x8_src)
-; LA32-NEXT:    xvld $xr0, $a0, %pcadd_lo12(.Lpcadd_hi20)
-; LA32-NEXT:  .Lpcadd_hi21:
-; LA32-NEXT:    pcaddu12i $a0, %pcadd_hi20(g_i32x8_dst)
-; LA32-NEXT:    xvst $xr0, $a0, %pcadd_lo12(.Lpcadd_hi21)
+; LA32-NEXT:  .Lpcadd_hi19:
+; LA32-NEXT:    pcaddu12i $a0, %pcadd_hi20(.L_MergedGlobals)
+; LA32-NEXT:    addi.w $a0, $a0, %pcadd_lo12(.Lpcadd_hi19)
+; LA32-NEXT:    xvld $xr0, $a0, 64
+; LA32-NEXT:    xvst $xr0, $a0, 96
 ; LA32-NEXT:    ret
 ;
 ; LA64-LABEL: copy_i32x8:
 ; LA64:       # %bb.0: # %entry
-; LA64-NEXT:    pcalau12i $a0, %pc_hi20(g_i32x8_src)
-; LA64-NEXT:    xvld $xr0, $a0, %pc_lo12(g_i32x8_src)
-; LA64-NEXT:    pcalau12i $a0, %pc_hi20(g_i32x8_dst)
-; LA64-NEXT:    xvst $xr0, $a0, %pc_lo12(g_i32x8_dst)
+; LA64-NEXT:    pcalau12i $a0, %pc_hi20(.L_MergedGlobals)
+; LA64-NEXT:    addi.d $a0, $a0, %pc_lo12(.L_MergedGlobals)
+; LA64-NEXT:    xvld $xr0, $a0, 64
+; LA64-NEXT:    xvst $xr0, $a0, 96
 ; LA64-NEXT:    ret
 ;
 ; LA64-LARGE-LABEL: copy_i32x8:
 ; LA64-LARGE:       # %bb.0: # %entry
-; LA64-LARGE-NEXT:    pcalau12i $a0, %pc_hi20(g_i32x8_src)
-; LA64-LARGE-NEXT:    addi.d $a1, $zero, %pc_lo12(g_i32x8_src)
-; LA64-LARGE-NEXT:    lu32i.d $a1, %pc64_lo20(g_i32x8_src)
-; LA64-LARGE-NEXT:    lu52i.d $a1, $a1, %pc64_hi12(g_i32x8_src)
-; LA64-LARGE-NEXT:    xvldx $xr0, $a1, $a0
-; LA64-LARGE-NEXT:    pcalau12i $a0, %pc_hi20(g_i32x8_dst)
-; LA64-LARGE-NEXT:    addi.d $a1, $zero, %pc_lo12(g_i32x8_dst)
-; LA64-LARGE-NEXT:    lu32i.d $a1, %pc64_lo20(g_i32x8_dst)
-; LA64-LARGE-NEXT:    lu52i.d $a1, $a1, %pc64_hi12(g_i32x8_dst)
-; LA64-LARGE-NEXT:    xvstx $xr0, $a1, $a0
+; LA64-LARGE-NEXT:    pcalau12i $a0, %pc_hi20(.L_MergedGlobals)
+; LA64-LARGE-NEXT:    addi.d $a1, $zero, %pc_lo12(.L_MergedGlobals)
+; LA64-LARGE-NEXT:    lu32i.d $a1, %pc64_lo20(.L_MergedGlobals)
+; LA64-LARGE-NEXT:    lu52i.d $a1, $a1, %pc64_hi12(.L_MergedGlobals)
+; LA64-LARGE-NEXT:    add.d $a0, $a1, $a0
+; LA64-LARGE-NEXT:    xvld $xr0, $a0, 64
+; LA64-LARGE-NEXT:    xvst $xr0, $a0, 96
 ; LA64-LARGE-NEXT:    ret
 entry:
   %0 = load <8 x i32>, ptr @g_i32x8_src, align 32
@@ -640,35 +632,30 @@ entry:
 define void @copy_i8_to_i8x16() {
 ; LA32-LABEL: copy_i8_to_i8x16:
 ; LA32:       # %bb.0: # %entry
-; LA32-NEXT:  .Lpcadd_hi22:
-; LA32-NEXT:    pcaddu12i $a0, %pcadd_hi20(g_i8)
-; LA32-NEXT:    vldrepl.b $vr0, $a0, %pcadd_lo12(.Lpcadd_hi22)
-; LA32-NEXT:  .Lpcadd_hi23:
-; LA32-NEXT:    pcaddu12i $a0, %pcadd_hi20(g_i8x16)
-; LA32-NEXT:    vst $vr0, $a0, %pcadd_lo12(.Lpcadd_hi23)
+; LA32-NEXT:  .Lpcadd_hi20:
+; LA32-NEXT:    pcaddu12i $a0, %pcadd_hi20(.L_MergedGlobals)
+; LA32-NEXT:    addi.w $a0, $a0, %pcadd_lo12(.Lpcadd_hi20)
+; LA32-NEXT:    vldrepl.b $vr0, $a0, 0
+; LA32-NEXT:    vst $vr0, $a0, 48
 ; LA32-NEXT:    ret
 ;
 ; LA64-LABEL: copy_i8_to_i8x16:
 ; LA64:       # %bb.0: # %entry
-; LA64-NEXT:    pcalau12i $a0, %pc_hi20(g_i8)
-; LA64-NEXT:    vldrepl.b $vr0, $a0, %pc_lo12(g_i8)
-; LA64-NEXT:    pcalau12i $a0, %pc_hi20(g_i8x16)
-; LA64-NEXT:    vst $vr0, $a0, %pc_lo12(g_i8x16)
+; LA64-NEXT:    pcalau12i $a0, %pc_hi20(.L_MergedGlobals)
+; LA64-NEXT:    addi.d $a0, $a0, %pc_lo12(.L_MergedGlobals)
+; LA64-NEXT:    vldrepl.b $vr0, $a0, 0
+; LA64-NEXT:    vst $vr0, $a0, 48
 ; LA64-NEXT:    ret
 ;
 ; LA64-LARGE-LABEL: copy_i8_to_i8x16:
 ; LA64-LARGE:       # %bb.0: # %entry
-; LA64-LARGE-NEXT:    pcalau12i $a0, %pc_hi20(g_i8)
-; LA64-LARGE-NEXT:    addi.d $a1, $zero, %pc_lo12(g_i8)
-; LA64-LARGE-NEXT:    lu32i.d $a1, %pc64_lo20(g_i8)
-; LA64-LARGE-NEXT:    lu52i.d $a1, $a1, %pc64_hi12(g_i8)
+; LA64-LARGE-NEXT:    pcalau12i $a0, %pc_hi20(.L_MergedGlobals)
+; LA64-LARGE-NEXT:    addi.d $a1, $zero, %pc_lo12(.L_MergedGlobals)
+; LA64-LARGE-NEXT:    lu32i.d $a1, %pc64_lo20(.L_MergedGlobals)
+; LA64-LARGE-NEXT:    lu52i.d $a1, $a1, %pc64_hi12(.L_MergedGlobals)
 ; LA64-LARGE-NEXT:    add.d $a0, $a1, $a0
 ; LA64-LARGE-NEXT:    vldrepl.b $vr0, $a0, 0
-; LA64-LARGE-NEXT:    pcalau12i $a0, %pc_hi20(g_i8x16)
-; LA64-LARGE-NEXT:    addi.d $a1, $zero, %pc_lo12(g_i8x16)
-; LA64-LARGE-NEXT:    lu32i.d $a1, %pc64_lo20(g_i8x16)
-; LA64-LARGE-NEXT:    lu52i.d $a1, $a1, %pc64_hi12(g_i8x16)
-; LA64-LARGE-NEXT:    vstx $vr0, $a1, $a0
+; LA64-LARGE-NEXT:    vst $vr0, $a0, 48
 ; LA64-LARGE-NEXT:    ret
 entry:
   %0 = call <16 x i8> @llvm.loongarch.lsx.vldrepl.b(ptr @g_i8, i32 0)
@@ -681,35 +668,30 @@ entry:
 define void @copy_i8_to_i8x32() {
 ; LA32-LABEL: copy_i8_to_i8x32:
 ; LA32:       # %bb.0: # %entry
-; LA32-NEXT:  .Lpcadd_hi24:
-; LA32-NEXT:    pcaddu12i $a0, %pcadd_hi20(g_i8)
-; LA32-NEXT:    xvldrepl.b $xr0, $a0, %pcadd_lo12(.Lpcadd_hi24)
-; LA32-NEXT:  .Lpcadd_hi25:
-; LA32-NEXT:    pcaddu12i $a0, %pcadd_hi20(g_i8x32)
-; LA32-NEXT:    xvst $xr0, $a0, %pcadd_lo12(.Lpcadd_hi25)
+; LA32-NEXT:  .Lpcadd_hi21:
+; LA32-NEXT:    pcaddu12i $a0, %pcadd_hi20(.L_MergedGlobals)
+; LA32-NEXT:    addi.w $a0, $a0, %pcadd_lo12(.Lpcadd_hi21)
+; LA32-NEXT:    xvldrepl.b $xr0, $a0, 0
+; LA32-NEXT:    xvst $xr0, $a0, 128
 ; LA32-NEXT:    ret
 ;
 ; LA64-LABEL: copy_i8_to_i8x32:
 ; LA64:       # %bb.0: # %entry
-; LA64-NEXT:    pcalau12i $a0, %pc_hi20(g_i8)
-; LA64-NEXT:    xvldrepl.b $xr0, $a0, %pc_lo12(g_i8)
-; LA64-NEXT:    pcalau12i $a0, %pc_hi20(g_i8x32)
-; LA64-NEXT:    xvst $xr0, $a0, %pc_lo12(g_i8x32)
+; LA64-NEXT:    pcalau12i $a0, %pc_hi20(.L_MergedGlobals)
+; LA64-NEXT:    addi.d $a0, $a0, %pc_lo12(.L_MergedGlobals)
+; LA64-NEXT:    xvldrepl.b $xr0, $a0, 0
+; LA64-NEXT:    xvst $xr0, $a0, 128
 ; LA64-NEXT:    ret
 ;
 ; LA64-LARGE-LABEL: copy_i8_to_i8x32:
 ; LA64-LARGE:       # %bb.0: # %entry
-; LA64-LARGE-NEXT:    pcalau12i $a0, %pc_hi20(g_i8)
-; LA64-LARGE-NEXT:    addi.d $a1, $zero, %pc_lo12(g_i8)
-; LA64-LARGE-NEXT:    lu32i.d $a1, %pc64_lo20(g_i8)
-; LA64-LARGE-NEXT:    lu52i.d $a1, $a1, %pc64_hi12(g_i8)
+; LA64-LARGE-NEXT:    pcalau12i $a0, %pc_hi20(.L_MergedGlobals)
+; LA64-LARGE-NEXT:    addi.d $a1, $zero, %pc_lo12(.L_MergedGlobals)
+; LA64-LARGE-NEXT:    lu32i.d $a1, %pc64_lo20(.L_MergedGlobals)
+; LA64-LARGE-NEXT:    lu52i.d $a1, $a1, %pc64_hi12(.L_MergedGlobals)
 ; LA64-LARGE-NEXT:    add.d $a0, $a1, $a0
 ; LA64-LARGE-NEXT:    xvldrepl.b $xr0, $a0, 0
-; LA64-LARGE-NEXT:    pcalau12i $a0, %pc_hi20(g_i8x32)
-; LA64-LARGE-NEXT:    addi.d $a1, $zero, %pc_lo12(g_i8x32)
-; LA64-LARGE-NEXT:    lu32i.d $a1, %pc64_lo20(g_i8x32)
-; LA64-LARGE-NEXT:    lu52i.d $a1, $a1, %pc64_hi12(g_i8x32)
-; LA64-LARGE-NEXT:    xvstx $xr0, $a1, $a0
+; LA64-LARGE-NEXT:    xvst $xr0, $a0, 128
 ; LA64-LARGE-NEXT:    ret
 entry:
   %0 = call <32 x i8> @llvm.loongarch.lasx.xvldrepl.b(ptr @g_i8, i32 0)
@@ -722,9 +704,9 @@ entry:
 define dso_local void @rmw() nounwind {
 ; LA32-LABEL: rmw:
 ; LA32:       # %bb.0: # %entry
-; LA32-NEXT:  .Lpcadd_hi26:
+; LA32-NEXT:  .Lpcadd_hi22:
 ; LA32-NEXT:    pcaddu12i $a0, %pcadd_hi20(g_rmw)
-; LA32-NEXT:    addi.w $a0, $a0, %pcadd_lo12(.Lpcadd_hi26)
+; LA32-NEXT:    addi.w $a0, $a0, %pcadd_lo12(.Lpcadd_hi22)
 ; LA32-NEXT:    ld.w $a1, $a0, 0
 ; LA32-NEXT:    ld.w $a2, $a0, 4
 ; LA32-NEXT:    addi.w $a1, $a1, 1
@@ -764,10 +746,10 @@ entry:
 define dso_local void @store_a32() nounwind {
 ; LA32-LABEL: store_a32:
 ; LA32:       # %bb.0: # %entry
-; LA32-NEXT:  .Lpcadd_hi27:
+; LA32-NEXT:  .Lpcadd_hi23:
 ; LA32-NEXT:    pcaddu12i $a0, %pcadd_hi20(g_a32+4096)
 ; LA32-NEXT:    ori $a1, $zero, 1
-; LA32-NEXT:    st.w $a1, $a0, %pcadd_lo12(.Lpcadd_hi27)
+; LA32-NEXT:    st.w $a1, $a0, %pcadd_lo12(.Lpcadd_hi23)
 ; LA32-NEXT:    ret
 ;
 ; LA64-LABEL: store_a32:
@@ -794,9 +776,9 @@ entry:
 define dso_local void @store_a32_2() nounwind {
 ; LA32-LABEL: store_a32_2:
 ; LA32:       # %bb.0: # %entry
-; LA32-NEXT:  .Lpcadd_hi28:
+; LA32-NEXT:  .Lpcadd_hi24:
 ; LA32-NEXT:    pcaddu12i $a0, %pcadd_hi20(g_a32)
-; LA32-NEXT:    addi.w $a0, $a0, %pcadd_lo12(.Lpcadd_hi28)
+; LA32-NEXT:    addi.w $a0, $a0, %pcadd_lo12(.Lpcadd_hi24)
 ; LA32-NEXT:    lu12i.w $a1, 1
 ; LA32-NEXT:    add.w $a2, $a0, $a1
 ; LA32-NEXT:    ori $a3, $zero, 1
@@ -838,13 +820,13 @@ entry:
 define dso_local void @control_flow_with_mem_access() nounwind {
 ; LA32-LABEL: control_flow_with_mem_access:
 ; LA32:       # %bb.0: # %entry
-; LA32-NEXT:  .Lpcadd_hi29:
+; LA32-NEXT:  .Lpcadd_hi25:
 ; LA32-NEXT:    pcaddu12i $a0, %pcadd_hi20(g_a32+4)
-; LA32-NEXT:    ld.w $a1, $a0, %pcadd_lo12(.Lpcadd_hi29)
+; LA32-NEXT:    ld.w $a1, $a0, %pcadd_lo12(.Lpcadd_hi25)
 ; LA32-NEXT:    blez $a1, .LBB25_2
 ; LA32-NEXT:  # %bb.1: # %if.then
 ; LA32-NEXT:    ori $a1, $zero, 10
-; LA32-NEXT:    st.w $a1, $a0, %pcadd_lo12(.Lpcadd_hi29)
+; LA32-NEXT:    st.w $a1, $a0, %pcadd_lo12(.Lpcadd_hi25)
 ; LA32-NEXT:  .LBB25_2: # %if.end
 ; LA32-NEXT:    ret
 ;
@@ -894,9 +876,9 @@ define dso_local ptr @load_ba_1() nounwind {
 ; LA32:       # %bb.0: # %entry
 ; LA32-NEXT:  .Ltmp0: # Block address taken
 ; LA32-NEXT:  # %bb.1: # %label
-; LA32-NEXT:  .Lpcadd_hi30:
+; LA32-NEXT:  .Lpcadd_hi26:
 ; LA32-NEXT:    pcaddu12i $a0, %pcadd_hi20(.Ltmp0)
-; LA32-NEXT:    ld.w $a0, $a0, %pcadd_lo12(.Lpcadd_hi30)
+; LA32-NEXT:    ld.w $a0, $a0, %pcadd_lo12(.Lpcadd_hi26)
 ; LA32-NEXT:    ret
 ;
 ; LA64-LABEL: load_ba_1:
@@ -929,9 +911,9 @@ define dso_local ptr @load_ba_2() nounwind {
 ; LA32:       # %bb.0: # %entry
 ; LA32-NEXT:  .Ltmp1: # Block address taken
 ; LA32-NEXT:  # %bb.1: # %label
-; LA32-NEXT:  .Lpcadd_hi31:
+; LA32-NEXT:  .Lpcadd_hi27:
 ; LA32-NEXT:    pcaddu12i $a0, %pcadd_hi20(.Ltmp1+8)
-; LA32-NEXT:    ld.w $a0, $a0, %pcadd_lo12(.Lpcadd_hi31)
+; LA32-NEXT:    ld.w $a0, $a0, %pcadd_lo12(.Lpcadd_hi27)
 ; LA32-NEXT:    ret
 ;
 ; LA64-LABEL: load_ba_2:
@@ -964,9 +946,9 @@ label:
 define dso_local ptr @load_addr_offset_1() nounwind {
 ; LA32-LABEL: load_addr_offset_1:
 ; LA32:       # %bb.0: # %entry
-; LA32-NEXT:  .Lpcadd_hi32:
+; LA32-NEXT:  .Lpcadd_hi28:
 ; LA32-NEXT:    pcaddu12i $a0, %pcadd_hi20(g_a64+8)
-; LA32-NEXT:    addi.w $a0, $a0, %pcadd_lo12(.Lpcadd_hi32)
+; LA32-NEXT:    addi.w $a0, $a0, %pcadd_lo12(.Lpcadd_hi28)
 ; LA32-NEXT:    ret
 ;
 ; LA64-LABEL: load_addr_offset_1:
@@ -990,9 +972,9 @@ entry:
 define dso_local ptr @load_addr_offset_257() nounwind {
 ; LA32-LABEL: load_addr_offset_257:
 ; LA32:       # %bb.0: # %entry
-; LA32-NEXT:  .Lpcadd_hi33:
+; LA32-NEXT:  .Lpcadd_hi29:
 ; LA32-NEXT:    pcaddu12i $a0, %pcadd_hi20(g_a64+2056)
-; LA32-NEXT:    addi.w $a0, $a0, %pcadd_lo12(.Lpcadd_hi33)
+; LA32-NEXT:    addi.w $a0, $a0, %pcadd_lo12(.Lpcadd_hi29)
 ; LA32-NEXT:    ret
 ;
 ; LA64-LABEL: load_addr_offset_257:
@@ -1016,9 +998,9 @@ entry:
 define dso_local ptr @load_addr_offset_1048576() nounwind {
 ; LA32-LABEL: load_addr_offset_1048576:
 ; LA32:       # %bb.0: # %entry
-; LA32-NEXT:  .Lpcadd_hi34:
+; LA32-NEXT:  .Lpcadd_hi30:
 ; LA32-NEXT:    pcaddu12i $a0, %pcadd_hi20(g_a64+8388608)
-; LA32-NEXT:    addi.w $a0, $a0, %pcadd_lo12(.Lpcadd_hi34)
+; LA32-NEXT:    addi.w $a0, $a0, %pcadd_lo12(.Lpcadd_hi30)
 ; LA32-NEXT:    ret
 ;
 ; LA64-LABEL: load_addr_offset_1048576:
@@ -1042,9 +1024,9 @@ entry:
 define dso_local ptr @load_addr_offset_1048577() nounwind {
 ; LA32-LABEL: load_addr_offset_1048577:
 ; LA32:       # %bb.0: # %entry
-; LA32-NEXT:  .Lpcadd_hi35:
+; LA32-NEXT:  .Lpcadd_hi31:
 ; LA32-NEXT:    pcaddu12i $a0, %pcadd_hi20(g_a64+8388616)
-; LA32-NEXT:    addi.w $a0, $a0, %pcadd_lo12(.Lpcadd_hi35)
+; LA32-NEXT:    addi.w $a0, $a0, %pcadd_lo12(.Lpcadd_hi31)
 ; LA32-NEXT:    ret
 ;
 ; LA64-LABEL: load_addr_offset_1048577:
@@ -1068,9 +1050,9 @@ entry:
 define dso_local ptr @load_addr_offset_268432896() nounwind {
 ; LA32-LABEL: load_addr_offset_268432896:
 ; LA32:       # %bb.0: # %entry
-; LA32-NEXT:  .Lpcadd_hi36:
+; LA32-NEXT:  .Lpcadd_hi32:
 ; LA32-NEXT:    pcaddu12i $a0, %pcadd_hi20(g_a64+2147463168)
-; LA32-NEXT:    addi.w $a0, $a0, %pcadd_lo12(.Lpcadd_hi36)
+; LA32-NEXT:    addi.w $a0, $a0, %pcadd_lo12(.Lpcadd_hi32)
 ; LA32-NEXT:    ret
 ;
 ; LA64-LABEL: load_addr_offset_268432896:
@@ -1094,9 +1076,9 @@ entry:
 define dso_local ptr @load_addr_offset_268432897() nounwind {
 ; LA32-LABEL: load_addr_offset_268432897:
 ; LA32:       # %bb.0: # %entry
-; LA32-NEXT:  .Lpcadd_hi37:
+; LA32-NEXT:  .Lpcadd_hi33:
 ; LA32-NEXT:    pcaddu12i $a0, %pcadd_hi20(g_a64+2147463176)
-; LA32-NEXT:    addi.w $a0, $a0, %pcadd_lo12(.Lpcadd_hi37)
+; LA32-NEXT:    addi.w $a0, $a0, %pcadd_lo12(.Lpcadd_hi33)
 ; LA32-NEXT:    ret
 ;
 ; LA64-LABEL: load_addr_offset_268432897:
@@ -1120,9 +1102,9 @@ entry:
 define dso_local ptr @load_addr_offset_281474439839744() nounwind {
 ; LA32-LABEL: load_addr_offset_281474439839744:
 ; LA32:       # %bb.0: # %entry
-; LA32-NEXT:  .Lpcadd_hi38:
+; LA32-NEXT:  .Lpcadd_hi34:
 ; LA32-NEXT:    pcaddu12i $a0, %pcadd_hi20(g_a64)
-; LA32-NEXT:    addi.w $a0, $a0, %pcadd_lo12(.Lpcadd_hi38)
+; LA32-NEXT:    addi.w $a0, $a0, %pcadd_lo12(.Lpcadd_hi34)
 ; LA32-NEXT:    ret
 ;
 ; LA64-LABEL: load_addr_offset_281474439839744:
@@ -1149,9 +1131,9 @@ entry:
 define dso_local ptr @load_addr_offset_248792680471040() nounwind {
 ; LA32-LABEL: load_addr_offset_248792680471040:
 ; LA32:       # %bb.0: # %entry
-; LA32-NEXT:  .Lpcadd_hi39:
+; LA32-NEXT:  .Lpcadd_hi35:
 ; LA32-NEXT:    pcaddu12i $a0, %pcadd_hi20(g_a64+2059194368)
-; LA32-NEXT:    addi.w $a0, $a0, %pcadd_lo12(.Lpcadd_hi39)
+; LA32-NEXT:    addi.w $a0, $a0, %pcadd_lo12(.Lpcadd_hi35)
 ; LA32-NEXT:    ret
 ;
 ; LA64-LABEL: load_addr_offset_248792680471040:
@@ -1178,9 +1160,9 @@ entry:
 define dso_local ptr @load_addr_offset_9380351707272() nounwind {
 ; LA32-LABEL: load_addr_offset_9380351707272:
 ; LA32:       # %bb.0: # %entry
-; LA32-NEXT:  .Lpcadd_hi40:
+; LA32-NEXT:  .Lpcadd_hi36:
 ; LA32-NEXT:    pcaddu12i $a0, %pcadd_hi20(g_a64+1145062464)
-; LA32-NEXT:    addi.w $a0, $a0, %pcadd_lo12(.Lpcadd_hi40)
+; LA32-NEXT:    addi.w $a0, $a0, %pcadd_lo12(.Lpcadd_hi36)
 ; LA32-NEXT:    ret
 ;
 ; LA64-LABEL: load_addr_offset_9380351707272:
@@ -1208,9 +1190,9 @@ entry:
 define dso_local ptr @load_addr_offset_562949953421312() nounwind {
 ; LA32-LABEL: load_addr_offset_562949953421312:
 ; LA32:       # %bb.0: # %entry
-; LA32-NEXT:  .Lpcadd_hi41:
+; LA32-NEXT:  .Lpcadd_hi37:
 ; LA32-NEXT:    pcaddu12i $a0, %pcadd_hi20(g_a64)
-; LA32-NEXT:    addi.w $a0, $a0, %pcadd_lo12(.Lpcadd_hi41)
+; LA32-NEXT:    addi.w $a0, $a0, %pcadd_lo12(.Lpcadd_hi37)
 ; LA32-NEXT:    ret
 ;
 ; LA64-LABEL: load_addr_offset_562949953421312:
@@ -1236,9 +1218,9 @@ entry:
 define dso_local ptr @load_addr_offset_614749556925924693() nounwind {
 ; LA32-LABEL: load_addr_offset_614749556925924693:
 ; LA32:       # %bb.0: # %entry
-; LA32-NEXT:  .Lpcadd_hi42:
+; LA32-NEXT:  .Lpcadd_hi38:
 ; LA32-NEXT:    pcaddu12i $a0, %pcadd_hi20(g_a64+858794664)
-; LA32-NEXT:    addi.w $a0, $a0, %pcadd_lo12(.Lpcadd_hi42)
+; LA32-NEXT:    addi.w $a0, $a0, %pcadd_lo12(.Lpcadd_hi38)
 ; LA32-NEXT:    ret
 ;
 ; LA64-LABEL: load_addr_offset_614749556925924693:

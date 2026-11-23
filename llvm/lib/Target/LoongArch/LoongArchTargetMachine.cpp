@@ -143,6 +143,11 @@ MachineFunctionInfo *LoongArchTargetMachine::createMachineFunctionInfo(
 }
 
 namespace {
+// FIXME: Unify control over GlobalMerge.
+static cl::opt<cl::boolOrDefault>
+    EnableGlobalMerge("loongarch-enable-global-merge", cl::Hidden,
+                      cl::desc("Enable the global merge pass"));
+
 class LoongArchPassConfig : public TargetPassConfig {
 public:
   LoongArchPassConfig(LoongArchTargetMachine &TM, PassManagerBase &PM)
@@ -181,6 +186,13 @@ void LoongArchPassConfig::addIRPasses() {
   if (TM->getOptLevel() != CodeGenOptLevel::None && EnableLoopDataPrefetch)
     addPass(createLoopDataPrefetchPass());
   addPass(createAtomicExpandLegacyPass());
+
+  if ((TM->getOptLevel() != CodeGenOptLevel::None &&
+       EnableGlobalMerge == cl::boolOrDefault::BOU_UNSET) ||
+      EnableGlobalMerge == cl::boolOrDefault::BOU_TRUE)
+    addPass(createGlobalMergePass(TM, /*MaxOffset=*/2047,
+                                  /*OnlyOptimizeForSize=*/false,
+                                  /*MergeExternalByDefault=*/true));
 
   TargetPassConfig::addIRPasses();
 }
