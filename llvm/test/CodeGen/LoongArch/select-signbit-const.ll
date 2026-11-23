@@ -5,15 +5,11 @@ target triple = "loongarch64-unknown-linux-gnu"
 define i64 @sel_const(i8 %x) {
 ; CHECK-LABEL: sel_const:
 ; CHECK:       # %bb.0:
-; CHECK-NEXT:    ext.w.b $a1, $a0
-; CHECK-NEXT:    andi $a0, $a0, 255
-; CHECK-NEXT:    slti $a1, $a1, 0
+; CHECK-NEXT:    andi $a1, $a0, 255
+; CHECK-NEXT:    srli.d $a0, $a0, 7
 ; CHECK-NEXT:    ori $a2, $zero, 127
-; CHECK-NEXT:    masknez $a2, $a2, $a1
-; CHECK-NEXT:    ori $a3, $zero, 255
-; CHECK-NEXT:    maskeqz $a1, $a3, $a1
-; CHECK-NEXT:    or $a1, $a1, $a2
-; CHECK-NEXT:    xor $a0, $a1, $a0
+; CHECK-NEXT:    bstrins.d $a2, $a0, 7, 7
+; CHECK-NEXT:    xor $a0, $a2, $a1
 ; CHECK-NEXT:    ret
   %z = zext i8 %x to i64
   %c = icmp sgt i8 %x, -1
@@ -25,12 +21,8 @@ define i8 @sel_const8(i8 %x) {
 ; CHECK-LABEL: sel_const8:
 ; CHECK:       # %bb.0:
 ; CHECK-NEXT:    ext.w.b $a0, $a0
-; CHECK-NEXT:    slti $a0, $a0, 0
 ; CHECK-NEXT:    ori $a1, $zero, 85
-; CHECK-NEXT:    masknez $a1, $a1, $a0
-; CHECK-NEXT:    addi.w $a2, $zero, -43
-; CHECK-NEXT:    maskeqz $a0, $a2, $a0
-; CHECK-NEXT:    or $a0, $a0, $a1
+; CHECK-NEXT:    bstrins.d $a0, $a1, 6, 0
 ; CHECK-NEXT:    ret
   %c = icmp sgt i8 %x, -1
   %s = select i1 %c, i8 85, i8 -43

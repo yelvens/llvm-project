@@ -9469,6 +9469,60 @@ static SDValue combineSelectShiftedCond(SDNode *N, SelectionDAG &DAG) {
 // (as happens for sub-GRLen types such as i32 on a 64-bit GRLen target). See
 // matchBinOpWithSharedOperand() for the restrictions applied to
 // non-commutative operations.
+
+// Fold a select of two constants that differ by a negative power of two and
+// whose condition is a sign test:
+//
+//   select (X <s 0), C1, C2, C1 - C2 == -2^K -> C2 + (X & -2^K)
+//   select (X >s -1), C1, C2, C2 - C1 == -2^K -> C1 + (X & -2^K)
+//
+// This is only valid when X has at least BitWidth - K sign bits, so that
+// X & -2^K is either 0 or -2^K.
+static SDValue foldSelectSignBitConstants(SDNode *N, SelectionDAG &DAG) {
+  EVT VT = N->getValueType(0);
+  if (!VT.isInteger() || VT.isVector())
+    return SDValue();
+
+  SDValue Cond = N->getOperand(0);
+  if (Cond.getOpcode() != ISD::SETCC)
+    return SDValue();
+
+  auto *C1 = dyn_cast<ConstantSDNode>(N->getOperand(1));
+  auto *C2 = dyn_cast<ConstantSDNode>(N->getOperand(2));
+  if (!C1 || !C2)
+    return SDValue();
+
+  SDValue X = Cond.getOperand(0);
+  SDValue RHS = Cond.getOperand(1);
+  if (X.getValueType() != VT)
+    return SDValue();
+
+  ISD::CondCode CC = cast<CondCodeSDNode>(Cond.getOperand(2))->get();
+  bool SignTrue;
+  if (CC == ISD::SETLT && isNullConstant(RHS))
+    SignTrue = true;
+  else if (CC == ISD::SETGT && isAllOnesConstant(RHS))
+    SignTrue = false;
+  else
+    return SDValue();
+
+  APInt CSign = SignTrue ? C1->getAPIntValue() : C2->getAPIntValue();
+  APInt CClear = SignTrue ? C2->getAPIntValue() : C1->getAPIntValue();
+  APInt M = CSign - CClear;
+  if (!M.isPowerOf2() && !M.isNegatedPowerOf2())
+    return SDValue();
+
+  unsigned BW = VT.getScalarSizeInBits();
+  unsigned K = (M.isNegative() ? -M : M).exactLogBase2();
+  if (K == 0 || K >= BW || DAG.ComputeNumSignBits(X) < BW - K)
+    return SDValue();
+
+  SDLoc DL(N);
+  SDValue Mask = DAG.getConstant(M, DL, VT);
+  SDValue And = DAG.getNode(ISD::AND, DL, VT, X, Mask);
+  return DAG.getNode(ISD::ADD, DL, VT, And, DAG.getConstant(CClear, DL, VT));
+}
+
 static SDValue performSELECTCombine(SDNode *N, SelectionDAG &DAG,
                                     TargetLowering::DAGCombinerInfo &DCI,
                                     const LoongArchSubtarget &Subtarget) {
@@ -9480,6 +9534,9 @@ static SDValue performSELECTCombine(SDNode *N, SelectionDAG &DAG,
   // reduce the number of branches.
   if (!Subtarget.has32S())
     return SDValue();
+
+  if (SDValue V = foldSelectSignBitConstants(N, DAG))
+    return V;
 
   EVT VT = N->getValueType(0);
   // Restrict to the scalar GRLen integer type that maskeqz/masknez operate
