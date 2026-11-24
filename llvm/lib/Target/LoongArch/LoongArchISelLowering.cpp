@@ -32,6 +32,7 @@
 #include "llvm/IR/IntrinsicsLoongArch.h"
 #include "llvm/Support/CodeGen.h"
 #include "llvm/Support/Debug.h"
+#include "llvm/Support/raw_ostream.h"
 #include "llvm/Support/ErrorHandling.h"
 #include "llvm/Support/KnownBits.h"
 #include "llvm/Support/MathExtras.h"
@@ -1527,6 +1528,8 @@ static void translateSetCCForBranch(const SDLoc &DL, SDValue &LHS, SDValue &RHS,
     break;
   }
 }
+
+static SDValue foldSelectOfOppositeSetcc(SDNode *N, SelectionDAG &DAG);
 
 SDValue LoongArchTargetLowering::lowerSELECT(SDValue Op,
                                              SelectionDAG &DAG) const {
@@ -9523,11 +9526,88 @@ static SDValue foldSelectSignBitConstants(SDNode *N, SelectionDAG &DAG) {
   return DAG.getNode(ISD::ADD, DL, VT, And, DAG.getConstant(CClear, DL, VT));
 }
 
+// Fold a select whose true arm is 1 and whose false arm is the sign-extended
+// result of the opposite comparison:
+//
+//   select (X <s Y), 1, sext (X >s Y)
+//     -> sub (zext (X <s Y)), (zext (X >s Y))
+//
+// The two comparisons are mutually exclusive, so the select is exactly the
+// difference of the two boolean results.  This is the usual shape of a
+// three-way floating-point compare.
+static SDValue foldSelectOfOppositeSetcc(SDNode *N, SelectionDAG &DAG) {
+  EVT VT = N->getValueType(0);
+  if (!VT.isScalarInteger() || VT.getScalarSizeInBits() < 8)
+    return SDValue();
+
+  SDValue Cond = N->getOperand(0);
+  if (Cond.getOpcode() != ISD::SETCC)
+    return SDValue();
+
+  auto *TrueC = dyn_cast<ConstantSDNode>(N->getOperand(1));
+  if (!TrueC || !TrueC->isOne())
+    return SDValue();
+
+  SDValue FalseV = N->getOperand(2);
+  SDValue FalseCC;
+  if (FalseV.getOpcode() == ISD::SIGN_EXTEND &&
+      FalseV.getOperand(0).getOpcode() == ISD::SETCC) {
+    FalseCC = FalseV.getOperand(0);
+  } else if (FalseV.getOpcode() == ISD::SELECT &&
+             FalseV.getOperand(0).getOpcode() == ISD::SETCC) {
+    auto *T = dyn_cast<ConstantSDNode>(FalseV.getOperand(1));
+    auto *F = dyn_cast<ConstantSDNode>(FalseV.getOperand(2));
+    if (T && F && T->isAllOnes() && F->isZero())
+      FalseCC = FalseV.getOperand(0);
+  }
+  if (!FalseCC)
+    return SDValue();
+
+  SDValue LHSOp = Cond.getOperand(0);
+  SDValue RHSOp = Cond.getOperand(1);
+  bool SameOrder = FalseCC.getOperand(0) == LHSOp &&
+                   FalseCC.getOperand(1) == RHSOp;
+  bool SwappedOrder = FalseCC.getOperand(0) == RHSOp &&
+                      FalseCC.getOperand(1) == LHSOp;
+  if (!SameOrder && !SwappedOrder)
+    return SDValue();
+
+  // Return 1 if the comparison is "LHSOp < RHSOp", 2 if it is
+  // "LHSOp > RHSOp", and 0 otherwise.  SetCC results are canonicalized to
+  // SETLT/SETGT with the operands possibly swapped.
+  auto Direction = [&](SDValue SetCC, bool Swapped) -> unsigned {
+    ISD::CondCode CC = cast<CondCodeSDNode>(SetCC.getOperand(2))->get();
+    // Unordered predicates can both be true on a NaN, which breaks the
+    // "exactly one direction" premise of the fold; only ordered comparisons
+    // are safe here.
+    bool IsLess = CC == ISD::SETLT || CC == ISD::SETOLT;
+    bool IsGreater = CC == ISD::SETGT || CC == ISD::SETOGT;
+    if (!IsLess && !IsGreater)
+      return 0;
+    unsigned D = IsLess ? 1 : 2;
+    if (Swapped)
+      D = 3 - D;
+    return D;
+  };
+  unsigned D1 = Direction(Cond, false);
+  unsigned D2 = Direction(FalseCC, SwappedOrder);
+  if (D1 == 0 || D2 == 0 || D1 == D2)
+    return SDValue();
+
+  SDLoc DL(N);
+  SDValue LHS = DAG.getNode(ISD::ZERO_EXTEND, DL, VT, Cond);
+  SDValue RHS = DAG.getNode(ISD::ZERO_EXTEND, DL, VT, FalseCC);
+  return DAG.getNode(ISD::SUB, DL, VT, LHS, RHS);
+}
+
 static SDValue performSELECTCombine(SDNode *N, SelectionDAG &DAG,
                                     TargetLowering::DAGCombinerInfo &DCI,
                                     const LoongArchSubtarget &Subtarget) {
   if (DCI.isBeforeLegalizeOps())
     return SDValue();
+
+  if (SDValue V = foldSelectOfOppositeSetcc(N, DAG))
+    return V;
 
   // The binop fold is only profitable on the mask-based select path; on the
   // branch-based lowering (no 32S) rewriting into a nested select would not
@@ -11507,6 +11587,8 @@ SDValue LoongArchTargetLowering::PerformDAGCombine(SDNode *N,
   case ISD::SELECT:
     // These run before performSETCCSelectCombine, which rewrites a compare
     // against a constant into a raw mask condition, losing the 0/1 property.
+    if (SDValue V = foldSelectOfOppositeSetcc(N, DAG))
+      return V;
     if (SDValue V = foldSelectOfCTTZOrCTLZ(N, DAG))
       return V;
     if (SDValue V = combineSelectNegate(N, DAG, Subtarget))

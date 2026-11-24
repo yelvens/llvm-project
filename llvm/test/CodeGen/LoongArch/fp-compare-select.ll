@@ -4,15 +4,11 @@
 define i32 @cmp3(double %a, double %b) {
 ; CHECK-LABEL: cmp3:
 ; CHECK:       # %bb.0:
-; CHECK-NEXT:    fcmp.clt.d $fcc0, $fa1, $fa0
-; CHECK-NEXT:    fcmp.clt.d $fcc1, $fa0, $fa1
+; CHECK-NEXT:    fcmp.clt.d $fcc0, $fa0, $fa1
+; CHECK-NEXT:    fcmp.clt.d $fcc1, $fa1, $fa0
 ; CHECK-NEXT:    movcf2gr $a0, $fcc0
-; CHECK-NEXT:    sub.d $a0, $zero, $a0
 ; CHECK-NEXT:    movcf2gr $a1, $fcc1
-; CHECK-NEXT:    masknez $a0, $a0, $a1
-; CHECK-NEXT:    ori $a2, $zero, 1
-; CHECK-NEXT:    maskeqz $a1, $a2, $a1
-; CHECK-NEXT:    or $a0, $a1, $a0
+; CHECK-NEXT:    sub.d $a0, $a0, $a1
 ; CHECK-NEXT:    ret
   %c1 = fcmp olt double %a, %b
   %c2 = fcmp ogt double %a, %b
@@ -24,8 +20,26 @@ define i32 @cmp3(double %a, double %b) {
 define i32 @cmp3_swapped(double %a, double %b) {
 ; CHECK-LABEL: cmp3_swapped:
 ; CHECK:       # %bb.0:
-; CHECK-NEXT:    fcmp.clt.d $fcc0, $fa0, $fa1
-; CHECK-NEXT:    fcmp.clt.d $fcc1, $fa1, $fa0
+; CHECK-NEXT:    fcmp.clt.d $fcc0, $fa1, $fa0
+; CHECK-NEXT:    fcmp.clt.d $fcc1, $fa0, $fa1
+; CHECK-NEXT:    movcf2gr $a0, $fcc0
+; CHECK-NEXT:    movcf2gr $a1, $fcc1
+; CHECK-NEXT:    sub.d $a0, $a0, $a1
+; CHECK-NEXT:    ret
+  %c1 = fcmp ogt double %a, %b
+  %c2 = fcmp olt double %a, %b
+  %s = sext i1 %c2 to i32
+  %r = select i1 %c1, i32 1, i32 %s
+  ret i32 %r
+}
+
+; Both fcmp ult and fcmp ugt are true for a NaN, so this select must not be
+; folded into a subtraction of the two comparisons.
+define i32 @unordered_lt_gt(float %a, float %b) {
+; CHECK-LABEL: unordered_lt_gt:
+; CHECK:       # %bb.0:
+; CHECK-NEXT:    fcmp.cult.s $fcc0, $fa1, $fa0
+; CHECK-NEXT:    fcmp.cult.s $fcc1, $fa0, $fa1
 ; CHECK-NEXT:    movcf2gr $a0, $fcc0
 ; CHECK-NEXT:    sub.d $a0, $zero, $a0
 ; CHECK-NEXT:    movcf2gr $a1, $fcc1
@@ -34,9 +48,9 @@ define i32 @cmp3_swapped(double %a, double %b) {
 ; CHECK-NEXT:    maskeqz $a1, $a2, $a1
 ; CHECK-NEXT:    or $a0, $a1, $a0
 ; CHECK-NEXT:    ret
-  %c1 = fcmp ogt double %a, %b
-  %c2 = fcmp olt double %a, %b
-  %s = sext i1 %c2 to i32
-  %r = select i1 %c1, i32 1, i32 %s
-  ret i32 %r
+  %c1 = fcmp ult float %a, %b
+  %c2 = fcmp ugt float %a, %b
+  %e = sext i1 %c2 to i32
+  %s = select i1 %c1, i32 1, i32 %e
+  ret i32 %s
 }
