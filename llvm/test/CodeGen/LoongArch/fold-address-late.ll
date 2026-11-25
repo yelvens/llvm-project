@@ -19,4 +19,5 @@ common.ret:                                       ; preds = %6, %2
 }
 
 ; CHECK-LABEL: Ppmd7_DecodeSymbol:
-; CHECK: stx.h $zero, $a0, $a1
+; CHECK: addi.d $a0, $a0, 2047
+; CHECK: st.h $zero, $a0, 625

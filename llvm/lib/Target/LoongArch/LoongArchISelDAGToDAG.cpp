@@ -281,6 +281,30 @@ bool LoongArchDAGToDAGISel::SelectAddrRegImm12(SDValue Addr, SDValue &Base,
   return true;
 }
 
+bool LoongArchDAGToDAGISel::SelectAddrRegImm12Adjusted(SDValue Addr,
+                                                       SDValue &Base,
+                                                       SDValue &Offset) {
+  if (!CurDAG->isBaseWithConstantOffset(Addr))
+    return false;
+
+  SDLoc DL(Addr);
+  MVT VT = Addr.getSimpleValueType();
+  int64_t Imm = cast<ConstantSDNode>(Addr.getOperand(1))->getSExtValue();
+
+  // Only offsets that can be split into one ADDI and a simm12 remainder.
+  if (isInt<12>(Imm) || Imm < -4096 || Imm > 4094)
+    return false;
+
+  int64_t Adj = Imm < 0 ? -2048 : 2047;
+  unsigned ADDIOp = Subtarget->is64Bit() ? LoongArch::ADDI_D : LoongArch::ADDI_W;
+  Base = SDValue(CurDAG->getMachineNode(
+                     ADDIOp, DL, VT, Addr.getOperand(0),
+                     CurDAG->getSignedTargetConstant(Adj, DL, VT)),
+                 0);
+  Offset = CurDAG->getSignedTargetConstant(Imm - Adj, DL, VT);
+  return true;
+}
+
 bool LoongArchDAGToDAGISel::selectShiftMask(SDValue N, unsigned ShiftWidth,
                                             SDValue &ShAmt) {
   // Shift instructions on LoongArch only read the lower 5 or 6 bits of the

@@ -4,10 +4,9 @@
 define i32 @sum_large_offsets(ptr %p) {
 ; CHECK-LABEL: sum_large_offsets:
 ; CHECK:       # %bb.0:
-; CHECK-NEXT:    ori $a1, $zero, 2672
-; CHECK-NEXT:    ldx.w $a1, $a0, $a1
-; CHECK-NEXT:    ori $a2, $zero, 2676
-; CHECK-NEXT:    ldx.w $a0, $a0, $a2
+; CHECK-NEXT:    addi.d $a0, $a0, 2047
+; CHECK-NEXT:    ld.w $a1, $a0, 625
+; CHECK-NEXT:    ld.w $a0, $a0, 629
 ; CHECK-NEXT:    add.w $a0, $a1, $a0
 ; CHECK-NEXT:    ret
   %a = getelementptr i8, ptr %p, i64 2672
