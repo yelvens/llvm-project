@@ -42,6 +42,7 @@ LLVMInitializeLoongArchTarget() {
   initializeLoongArchFoldAddressPass(*PR);
   initializeLoongArchOptWInstrsPass(*PR);
   initializeLoongArchPreRAExpandPseudoPass(*PR);
+  initializeLoongArchPromoteConstantPass(*PR);
   initializeLoongArchExpandPseudoPass(*PR);
   initializeLoongArchDAGToDAGISelLegacyPass(*PR);
   initializeLoongArchExpandAtomicPseudoPass(*PR);
@@ -186,6 +187,9 @@ void LoongArchPassConfig::addIRPasses() {
   if (TM->getOptLevel() != CodeGenOptLevel::None && EnableLoopDataPrefetch)
     addPass(createLoopDataPrefetchPass());
   addPass(createAtomicExpandLegacyPass());
+
+  if (TM->getOptLevel() != CodeGenOptLevel::None)
+    addPass(createLoongArchPromoteConstantPass());
 
   if ((TM->getOptLevel() != CodeGenOptLevel::None &&
        EnableGlobalMerge == cl::boolOrDefault::BOU_UNSET) ||

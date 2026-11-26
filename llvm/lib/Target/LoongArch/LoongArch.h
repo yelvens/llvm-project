@@ -15,11 +15,13 @@
 #define LLVM_LIB_TARGET_LOONGARCH_LOONGARCH_H
 
 #include "MCTargetDesc/LoongArchBaseInfo.h"
+#include "llvm/Pass.h"
 #include "llvm/Target/TargetMachine.h"
 
 namespace llvm {
 class AsmPrinter;
 class FunctionPass;
+class ModulePass;
 class LoongArchTargetMachine;
 class MCInst;
 class MCOperand;
@@ -42,6 +44,7 @@ FunctionPass *createLoongArchMemoryBarrierOptPass();
 FunctionPass *createLoongArchMergeBaseOffsetOptPass();
 FunctionPass *createLoongArchOptWInstrsPass();
 FunctionPass *createLoongArchPreRAExpandPseudoPass();
+ModulePass *createLoongArchPromoteConstantPass();
 FunctionPass *createLoongArchExpandPseudoPass();
 FunctionPass *createLoongArchLateBranchOptPass();
 void initializeLoongArchAsmPrinterPass(PassRegistry &);
@@ -53,6 +56,7 @@ void initializeLoongArchMemoryBarrierOptPass(PassRegistry &);
 void initializeLoongArchMergeBaseOffsetOptPass(PassRegistry &);
 void initializeLoongArchOptWInstrsPass(PassRegistry &);
 void initializeLoongArchPreRAExpandPseudoPass(PassRegistry &);
+void initializeLoongArchPromoteConstantPass(PassRegistry &);
 void initializeLoongArchExpandPseudoPass(PassRegistry &);
 void initializeLoongArchLateBranchOptPass(PassRegistry &);
 } // end namespace llvm

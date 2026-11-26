@@ -4,12 +4,11 @@
 define double @promote_doubles(double %x) {
 ; CHECK-LABEL: promote_doubles:
 ; CHECK:       # %bb.0:
-; CHECK-NEXT:    pcalau12i $a0, %pc_hi20(.LCPI0_0)
-; CHECK-NEXT:    fld.d $fa1, $a0, %pc_lo12(.LCPI0_0)
-; CHECK-NEXT:    pcalau12i $a0, %pc_hi20(.LCPI0_1)
-; CHECK-NEXT:    fld.d $fa2, $a0, %pc_lo12(.LCPI0_1)
-; CHECK-NEXT:    pcalau12i $a0, %pc_hi20(.LCPI0_2)
-; CHECK-NEXT:    fld.d $fa3, $a0, %pc_lo12(.LCPI0_2)
+; CHECK-NEXT:    pcalau12i $a0, %pc_hi20(.promoted_doubles.promote_doubles)
+; CHECK-NEXT:    addi.d $a0, $a0, %pc_lo12(.promoted_doubles.promote_doubles)
+; CHECK-NEXT:    fld.d $fa1, $a0, 0
+; CHECK-NEXT:    fld.d $fa2, $a0, 8
+; CHECK-NEXT:    fld.d $fa3, $a0, 16
 ; CHECK-NEXT:    fadd.d $fa0, $fa0, $fa1
 ; CHECK-NEXT:    fadd.d $fa0, $fa0, $fa2
 ; CHECK-NEXT:    fadd.d $fa0, $fa0, $fa3
