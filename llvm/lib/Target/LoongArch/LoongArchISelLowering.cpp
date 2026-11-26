@@ -9615,6 +9615,68 @@ static SDValue foldSelectOfOppositeSetcc(SDNode *N, SelectionDAG &DAG) {
   return DAG.getNode(ISD::SUB, DL, VT, LHS, RHS);
 }
 
+// Materialization cost of an integer constant, in instructions.
+static unsigned getConstantMaterializationCost(const APInt &V) {
+  if (V.isZero())
+    return 0;
+  if (V.isSignedIntN(12))
+    return 1;
+  return LoongArchMatInt::generateInstSeq(V.getSExtValue()).size();
+}
+
+// Fold select(Cond, C1, C2) with a 0/1 condition into an AND of a
+// 0/-1 mask and an unsigned 12-bit difference, which is cheaper than
+// materializing both arms for the mask-based select:
+//   C1 + ((Cond - 1) & (C2 - C1))    if C2 - C1 fits uimm12
+//   C1 - ((Cond - 1) & (C1 - C2))    if C1 - C2 fits uimm12
+static SDValue foldSelectOfConstants(SDNode *N, SelectionDAG &DAG,
+                                     const LoongArchSubtarget &Subtarget) {
+  EVT VT = N->getValueType(0);
+  if (VT != Subtarget.getGRLenVT())
+    return SDValue();
+
+  auto *TrueC = dyn_cast<ConstantSDNode>(N->getOperand(1));
+  auto *FalseC = dyn_cast<ConstantSDNode>(N->getOperand(2));
+  if (!TrueC || !FalseC)
+    return SDValue();
+
+  APInt C1 = TrueC->getAPIntValue();
+  APInt C2 = FalseC->getAPIntValue();
+  if (C1 == C2 || C1.isZero() || C2.isZero())
+    return SDValue();
+
+  // Adjacent constants are cheaper with the generic "base - cond" form.
+  if ((C1 - C2).isOne() || (C2 - C1).isOne())
+    return SDValue();
+
+  SDValue Cond = N->getOperand(0);
+  if (Cond.getValueType() != VT)
+    return SDValue();
+
+  SDLoc DL(N);
+  auto FitsUImm12 = [](const APInt &V) {
+    return !V.isNegative() && V.getActiveBits() <= 12;
+  };
+  SDValue M1 = DAG.getNode(ISD::SUB, DL, VT, Cond,
+                           DAG.getConstant(1, DL, VT));
+
+  APInt Diff = C2 - C1;
+  if (FitsUImm12(Diff)) {
+    SDValue And = DAG.getNode(ISD::AND, DL, VT, M1,
+                              DAG.getConstant(Diff, DL, VT));
+    return DAG.getNode(ISD::ADD, DL, VT, And, N->getOperand(1));
+  }
+
+  Diff = C1 - C2;
+  if (FitsUImm12(Diff)) {
+    SDValue And = DAG.getNode(ISD::AND, DL, VT, M1,
+                              DAG.getConstant(Diff, DL, VT));
+    return DAG.getNode(ISD::SUB, DL, VT, N->getOperand(1), And);
+  }
+
+  return SDValue();
+}
+
 static SDValue performSELECTCombine(SDNode *N, SelectionDAG &DAG,
                                     TargetLowering::DAGCombinerInfo &DCI,
                                     const LoongArchSubtarget &Subtarget) {
@@ -9651,6 +9713,9 @@ static SDValue performSELECTCombine(SDNode *N, SelectionDAG &DAG,
   if (!DAG.MaskedValueIsZero(
           Cond, APInt::getBitsSetFrom(Cond.getValueSizeInBits(), 1)))
     return SDValue();
+
+  if (SDValue V = foldSelectOfConstants(N, DAG, Subtarget))
+    return V;
 
   auto TryFold = [&](SDValue BinV, SDValue SharedV,
                      bool BinIsTrueArm) -> SDValue {

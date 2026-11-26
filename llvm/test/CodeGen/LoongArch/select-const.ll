@@ -301,11 +301,10 @@ define i32 @select_slt_zero_constant1_constant2(i32 signext %x) {
 ; LA64-LABEL: select_slt_zero_constant1_constant2:
 ; LA64:       # %bb.0:
 ; LA64-NEXT:    slti $a0, $a0, 0
-; LA64-NEXT:    addi.w $a1, $zero, -3
-; LA64-NEXT:    masknez $a1, $a1, $a0
-; LA64-NEXT:    ori $a2, $zero, 7
-; LA64-NEXT:    maskeqz $a0, $a2, $a0
-; LA64-NEXT:    or $a0, $a0, $a1
+; LA64-NEXT:    addi.d $a0, $a0, -1
+; LA64-NEXT:    andi $a0, $a0, 10
+; LA64-NEXT:    ori $a1, $zero, 7
+; LA64-NEXT:    sub.d $a0, $a1, $a0
 ; LA64-NEXT:    ret
   %cmp = icmp slt i32 %x, 0
   %cond = select i1 %cmp, i32 7, i32 -3

@@ -5,11 +5,9 @@ define i64 @sel_const_int(i64 %x, i64 %y) {
 ; CHECK-LABEL: sel_const_int:
 ; CHECK:       # %bb.0:
 ; CHECK-NEXT:    slt $a0, $a0, $a1
-; CHECK-NEXT:    ori $a1, $zero, 200
-; CHECK-NEXT:    masknez $a1, $a1, $a0
-; CHECK-NEXT:    ori $a2, $zero, 100
-; CHECK-NEXT:    maskeqz $a0, $a2, $a0
-; CHECK-NEXT:    or $a0, $a0, $a1
+; CHECK-NEXT:    addi.d $a0, $a0, -1
+; CHECK-NEXT:    andi $a0, $a0, 100
+; CHECK-NEXT:    addi.d $a0, $a0, 100
 ; CHECK-NEXT:    ret
   %c = icmp slt i64 %x, %y
   %s = select i1 %c, i64 100, i64 200
@@ -20,11 +18,10 @@ define i64 @sel_const_int_rev(i64 %x, i64 %y) {
 ; CHECK-LABEL: sel_const_int_rev:
 ; CHECK:       # %bb.0:
 ; CHECK-NEXT:    slt $a0, $a0, $a1
-; CHECK-NEXT:    ori $a1, $zero, 100
-; CHECK-NEXT:    masknez $a1, $a1, $a0
-; CHECK-NEXT:    ori $a2, $zero, 200
-; CHECK-NEXT:    maskeqz $a0, $a2, $a0
-; CHECK-NEXT:    or $a0, $a0, $a1
+; CHECK-NEXT:    addi.d $a0, $a0, -1
+; CHECK-NEXT:    andi $a0, $a0, 100
+; CHECK-NEXT:    ori $a1, $zero, 200
+; CHECK-NEXT:    sub.d $a0, $a1, $a0
 ; CHECK-NEXT:    ret
   %c = icmp slt i64 %x, %y
   %s = select i1 %c, i64 200, i64 100
@@ -35,12 +32,10 @@ define i64 @sel_const_fpcond(double %a, double %b) {
 ; CHECK-LABEL: sel_const_fpcond:
 ; CHECK:       # %bb.0:
 ; CHECK-NEXT:    fcmp.clt.d $fcc0, $fa0, $fa1
-; CHECK-NEXT:    ori $a0, $zero, 200
-; CHECK-NEXT:    movcf2gr $a1, $fcc0
-; CHECK-NEXT:    masknez $a0, $a0, $a1
-; CHECK-NEXT:    ori $a2, $zero, 100
-; CHECK-NEXT:    maskeqz $a1, $a2, $a1
-; CHECK-NEXT:    or $a0, $a1, $a0
+; CHECK-NEXT:    movcf2gr $a0, $fcc0
+; CHECK-NEXT:    addi.d $a0, $a0, -1
+; CHECK-NEXT:    andi $a0, $a0, 100
+; CHECK-NEXT:    addi.d $a0, $a0, 100
 ; CHECK-NEXT:    ret
   %c = fcmp olt double %a, %b
   %s = select i1 %c, i64 100, i64 200
@@ -51,11 +46,9 @@ define i32 @sel_const_i32(i64 %x, i64 %y) {
 ; CHECK-LABEL: sel_const_i32:
 ; CHECK:       # %bb.0:
 ; CHECK-NEXT:    slt $a0, $a0, $a1
-; CHECK-NEXT:    ori $a1, $zero, 200
-; CHECK-NEXT:    masknez $a1, $a1, $a0
-; CHECK-NEXT:    ori $a2, $zero, 100
-; CHECK-NEXT:    maskeqz $a0, $a2, $a0
-; CHECK-NEXT:    or $a0, $a0, $a1
+; CHECK-NEXT:    addi.d $a0, $a0, -1
+; CHECK-NEXT:    andi $a0, $a0, 100
+; CHECK-NEXT:    addi.d $a0, $a0, 100
 ; CHECK-NEXT:    ret
   %c = icmp slt i64 %x, %y
   %s = select i1 %c, i32 100, i32 200
