@@ -6,9 +6,8 @@ declare i64 @llvm.cttz.i64(i64, i1)
 define i64 @ctz_isolate(i64 %x) {
 ; CHECK-LABEL: ctz_isolate:
 ; CHECK:       # %bb.0:
-; CHECK-NEXT:    ctz.d $a0, $a0
-; CHECK-NEXT:    ori $a1, $zero, 1
-; CHECK-NEXT:    sll.d $a0, $a1, $a0
+; CHECK-NEXT:    sub.d $a1, $zero, $a0
+; CHECK-NEXT:    and $a0, $a0, $a1
 ; CHECK-NEXT:    ret
   %t = call i64 @llvm.cttz.i64(i64 %x, i1 true)
   %s = shl i64 1, %t
@@ -18,9 +17,8 @@ define i64 @ctz_isolate(i64 %x) {
 define i64 @ctz_isolate_zero_undef_false(i64 %x) {
 ; CHECK-LABEL: ctz_isolate_zero_undef_false:
 ; CHECK:       # %bb.0:
-; CHECK-NEXT:    ctz.d $a0, $a0
-; CHECK-NEXT:    ori $a1, $zero, 1
-; CHECK-NEXT:    sll.d $a0, $a1, $a0
+; CHECK-NEXT:    sub.d $a1, $zero, $a0
+; CHECK-NEXT:    and $a0, $a0, $a1
 ; CHECK-NEXT:    ret
   %t = call i64 @llvm.cttz.i64(i64 %x, i1 false)
   %s = shl i64 1, %t

@@ -6697,6 +6697,14 @@ performHorizWideningCombine(SDNode *N, SelectionDAG &DAG,
   SDValue LHS = N->getOperand(0);
   SDValue RHS = N->getOperand(1);
 
+  // Fold (shl 1, (cttz X)) into (and X, (sub 0, X)), the lowest set bit.
+  if (isOneConstant(LHS) && RHS.getOpcode() == ISD::CTTZ &&
+      RHS.hasOneUse() && RHS.getOperand(0).getValueType() == VT) {
+    SDValue X = RHS.getOperand(0);
+    SDValue Neg = DAG.getNode(ISD::SUB, DL, VT, DAG.getConstant(0, DL, VT), X);
+    return DAG.getNode(ISD::AND, DL, VT, X, Neg);
+  }
+
   bool isSigned;
   unsigned ExtOpc = LHS.getOpcode();
   if (ExtOpc == ISD::SIGN_EXTEND)
