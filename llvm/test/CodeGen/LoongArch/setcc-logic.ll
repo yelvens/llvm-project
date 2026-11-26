@@ -244,16 +244,14 @@ define i1 @and_icmp_mixed(i32 signext %a, i32 signext %b, i32 signext %c, i32 si
 ; LA32:       # %bb.0:
 ; LA32-NEXT:    slt $a0, $a0, $a1
 ; LA32-NEXT:    slt $a1, $a2, $a3
-; LA32-NEXT:    xori $a1, $a1, 1
-; LA32-NEXT:    and $a0, $a0, $a1
+; LA32-NEXT:    andn $a0, $a0, $a1
 ; LA32-NEXT:    ret
 ;
 ; LA64-LABEL: and_icmp_mixed:
 ; LA64:       # %bb.0:
 ; LA64-NEXT:    slt $a0, $a0, $a1
 ; LA64-NEXT:    slt $a1, $a2, $a3
-; LA64-NEXT:    xori $a1, $a1, 1
-; LA64-NEXT:    and $a0, $a0, $a1
+; LA64-NEXT:    andn $a0, $a0, $a1
 ; LA64-NEXT:    ret
   %1 = icmp slt i32 %a, %b
   %2 = icmp sge i32 %c, %d

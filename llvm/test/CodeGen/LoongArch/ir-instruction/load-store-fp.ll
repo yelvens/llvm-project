@@ -49,8 +49,8 @@ define double @fldx_d(ptr %a, i64 %idx) nounwind {
 ;
 ; LA64F-LABEL: fldx_d:
 ; LA64F:       # %bb.0:
-; LA64F-NEXT:    alsl.d $a0, $a1, $a0, 3
-; LA64F-NEXT:    ld.d $a0, $a0, 0
+; LA64F-NEXT:    slli.d $a1, $a1, 3
+; LA64F-NEXT:    ldx.d $a0, $a0, $a1
 ; LA64F-NEXT:    ret
 ;
 ; LA64D-LABEL: fldx_d:
@@ -108,8 +108,8 @@ define void @fstx_d(ptr %dst, i64 %idx, double %val) nounwind {
 ;
 ; LA64F-LABEL: fstx_d:
 ; LA64F:       # %bb.0:
-; LA64F-NEXT:    alsl.d $a0, $a1, $a0, 3
-; LA64F-NEXT:    st.d $a2, $a0, 0
+; LA64F-NEXT:    slli.d $a1, $a1, 3
+; LA64F-NEXT:    stx.d $a2, $a0, $a1
 ; LA64F-NEXT:    ret
 ;
 ; LA64D-LABEL: fstx_d:

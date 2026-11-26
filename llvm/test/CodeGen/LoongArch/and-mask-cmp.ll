@@ -20,8 +20,8 @@ define i64 @mask8_eq(i64 %x) {
 ;
 ; LA64-LABEL: mask8_eq:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    andi $a0, $a0, 255
-; LA64-NEXT:    addi.d $a0, $a0, -255
+; LA64-NEXT:    ori $a1, $zero, 255
+; LA64-NEXT:    andn $a0, $a1, $a0
 ; LA64-NEXT:    sltui $a0, $a0, 1
 ; LA64-NEXT:    ret
   %a = and i64 %x, 255
@@ -41,8 +41,8 @@ define i64 @mask12_eq(i64 %x) {
 ;
 ; LA64-LABEL: mask12_eq:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    addi.d $a0, $a0, 1
-; LA64-NEXT:    bstrpick.d $a0, $a0, 11, 0
+; LA64-NEXT:    ori $a1, $zero, 4095
+; LA64-NEXT:    andn $a0, $a1, $a0
 ; LA64-NEXT:    sltui $a0, $a0, 1
 ; LA64-NEXT:    ret
   %a = and i64 %x, 4095
@@ -63,7 +63,7 @@ define i64 @mask13_eq(i64 %x) {
 ;
 ; LA64-LABEL: mask13_eq:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    addi.d $a0, $a0, 1
+; LA64-NEXT:    nor $a0, $a0, $zero
 ; LA64-NEXT:    bstrpick.d $a0, $a0, 12, 0
 ; LA64-NEXT:    sltui $a0, $a0, 1
 ; LA64-NEXT:    ret
@@ -85,7 +85,7 @@ define i64 @mask16_eq(i64 %x) {
 ;
 ; LA64-LABEL: mask16_eq:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    addi.d $a0, $a0, 1
+; LA64-NEXT:    nor $a0, $a0, $zero
 ; LA64-NEXT:    bstrpick.d $a0, $a0, 15, 0
 ; LA64-NEXT:    sltui $a0, $a0, 1
 ; LA64-NEXT:    ret
@@ -107,7 +107,7 @@ define i64 @mask16_ne(i64 %x) {
 ;
 ; LA64-LABEL: mask16_ne:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    addi.d $a0, $a0, 1
+; LA64-NEXT:    nor $a0, $a0, $zero
 ; LA64-NEXT:    bstrpick.d $a0, $a0, 15, 0
 ; LA64-NEXT:    sltu $a0, $zero, $a0
 ; LA64-NEXT:    ret
@@ -128,7 +128,7 @@ define i64 @mask16_at16_eq(i64 %x) {
 ;
 ; LA64-LABEL: mask16_at16_eq:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    addu16i.d $a0, $a0, 1
+; LA64-NEXT:    nor $a0, $a0, $zero
 ; LA64-NEXT:    bstrpick.d $a0, $a0, 31, 16
 ; LA64-NEXT:    sltui $a0, $a0, 1
 ; LA64-NEXT:    ret
@@ -149,7 +149,7 @@ define i64 @mask13_at16_eq(i64 %x) {
 ;
 ; LA64-LABEL: mask13_at16_eq:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    addu16i.d $a0, $a0, 1
+; LA64-NEXT:    nor $a0, $a0, $zero
 ; LA64-NEXT:    bstrpick.d $a0, $a0, 28, 16
 ; LA64-NEXT:    sltui $a0, $a0, 1
 ; LA64-NEXT:    ret
@@ -169,7 +169,7 @@ define i64 @mask32_eq(i64 %x) {
 ;
 ; LA64-LABEL: mask32_eq:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    addi.d $a0, $a0, 1
+; LA64-NEXT:    nor $a0, $a0, $zero
 ; LA64-NEXT:    bstrpick.d $a0, $a0, 31, 0
 ; LA64-NEXT:    sltui $a0, $a0, 1
 ; LA64-NEXT:    ret
@@ -191,8 +191,8 @@ define i64 @mask11_eq(i64 %x) {
 ;
 ; LA64-LABEL: mask11_eq:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    andi $a0, $a0, 2047
-; LA64-NEXT:    addi.d $a0, $a0, -2047
+; LA64-NEXT:    ori $a1, $zero, 2047
+; LA64-NEXT:    andn $a0, $a1, $a0
 ; LA64-NEXT:    sltui $a0, $a0, 1
 ; LA64-NEXT:    ret
   %a = and i64 %x, 2047
@@ -221,8 +221,8 @@ define void @branch_mask16_eq(i64 %x, ptr %p, ptr %q) {
 ;
 ; LA64-LABEL: branch_mask16_eq:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    addi.d $a0, $a0, 1
-; LA64-NEXT:    bstrpick.d $a0, $a0, 15, 0
+; LA64-NEXT:    nor $a0, $a0, $zero
+; LA64-NEXT:    slli.d $a0, $a0, 48
 ; LA64-NEXT:    bnez $a0, .LBB9_2
 ; LA64-NEXT:  # %bb.1: # %t
 ; LA64-NEXT:    ori $a0, $zero, 1

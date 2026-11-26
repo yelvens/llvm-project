@@ -1249,9 +1249,9 @@ entry:
 define dso_local ptr @load_addr_offset_268435456() nounwind {
 ; LA32-LABEL: load_addr_offset_268435456:
 ; LA32:       # %bb.0: # %entry
-; LA32-NEXT:  .Lpcadd_hi43:
+; LA32-NEXT:  .Lpcadd_hi39:
 ; LA32-NEXT:    pcaddu12i $a0, %pcadd_hi20(g_a64-2147483648)
-; LA32-NEXT:    addi.w $a0, $a0, %pcadd_lo12(.Lpcadd_hi43)
+; LA32-NEXT:    addi.w $a0, $a0, %pcadd_lo12(.Lpcadd_hi39)
 ; LA32-NEXT:    ret
 ;
 ; LA64-LABEL: load_addr_offset_268435456:
@@ -1281,9 +1281,9 @@ entry:
 define dso_local ptr @load_addr_offset_ori_ori() nounwind {
 ; LA32-LABEL: load_addr_offset_ori_ori:
 ; LA32:       # %bb.0: # %entry
-; LA32-NEXT:  .Lpcadd_hi44:
+; LA32-NEXT:  .Lpcadd_hi40:
 ; LA32-NEXT:    pcaddu12i $a0, %pcadd_hi20(g_a64+257)
-; LA32-NEXT:    addi.w $a0, $a0, %pcadd_lo12(.Lpcadd_hi44)
+; LA32-NEXT:    addi.w $a0, $a0, %pcadd_lo12(.Lpcadd_hi40)
 ; LA32-NEXT:    ret
 ;
 ; LA64-LABEL: load_addr_offset_ori_ori:
@@ -1312,9 +1312,9 @@ next:
 define dso_local ptr @load_addr_offset_ori_ori_overlap() nounwind {
 ; LA32-LABEL: load_addr_offset_ori_ori_overlap:
 ; LA32:       # %bb.0: # %entry
-; LA32-NEXT:  .Lpcadd_hi45:
+; LA32-NEXT:  .Lpcadd_hi41:
 ; LA32-NEXT:    pcaddu12i $a0, %pcadd_hi20(g_a64+305419903)
-; LA32-NEXT:    addi.w $a0, $a0, %pcadd_lo12(.Lpcadd_hi45)
+; LA32-NEXT:    addi.w $a0, $a0, %pcadd_lo12(.Lpcadd_hi41)
 ; LA32-NEXT:    ret
 ;
 ; LA64-LABEL: load_addr_offset_ori_ori_overlap:
@@ -1346,9 +1346,9 @@ define dso_local ptr @load_addr_offset_ori_slli_ori() nounwind {
 ; LA32-NEXT:    ori $a0, $zero, 2748
 ; LA32-NEXT:    slli.w $a0, $a0, 4
 ; LA32-NEXT:    ori $a0, $a0, 240
-; LA32-NEXT:  .Lpcadd_hi46:
+; LA32-NEXT:  .Lpcadd_hi42:
 ; LA32-NEXT:    pcaddu12i $a1, %pcadd_hi20(g_a64)
-; LA32-NEXT:    addi.w $a1, $a1, %pcadd_lo12(.Lpcadd_hi46)
+; LA32-NEXT:    addi.w $a1, $a1, %pcadd_lo12(.Lpcadd_hi42)
 ; LA32-NEXT:    add.w $a0, $a1, $a0
 ; LA32-NEXT:    ret
 ;

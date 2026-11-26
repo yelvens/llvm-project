@@ -315,8 +315,8 @@ define i64 @select_neg_or(i64 %c, i64 %y) nounwind {
 ; LA32-LABEL: select_neg_or:
 ; LA32:       # %bb.0:
 ; LA32-NEXT:    or $a0, $a0, $a1
-; LA32-NEXT:    sltui $a0, $a0, 1
-; LA32-NEXT:    addi.w $a1, $a0, -1
+; LA32-NEXT:    sltu $a0, $zero, $a0
+; LA32-NEXT:    sub.w $a1, $zero, $a0
 ; LA32-NEXT:    or $a0, $a1, $a2
 ; LA32-NEXT:    or $a1, $a1, $a3
 ; LA32-NEXT:    ret
@@ -357,8 +357,8 @@ define i64 @select_notx_x(i64 %c, i64 %x) nounwind {
 ; LA32-LABEL: select_notx_x:
 ; LA32:       # %bb.0:
 ; LA32-NEXT:    or $a0, $a0, $a1
-; LA32-NEXT:    sltui $a0, $a0, 1
-; LA32-NEXT:    addi.w $a1, $a0, -1
+; LA32-NEXT:    sltu $a0, $zero, $a0
+; LA32-NEXT:    sub.w $a1, $zero, $a0
 ; LA32-NEXT:    xor $a0, $a1, $a2
 ; LA32-NEXT:    xor $a1, $a1, $a3
 ; LA32-NEXT:    ret

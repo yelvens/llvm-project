@@ -20,7 +20,6 @@ define i32 @select_eq_t0_i32(i32 %c, i32 %a, i32 %b) {
 ;
 ; LA32-LABEL: select_eq_t0_i32:
 ; LA32:       # %bb.0:
-; LA32-NEXT:    sltu $a0, $zero, $a0
 ; LA32-NEXT:    addi.w $a0, $a0, -1
 ; LA32-NEXT:    and $a0, $a0, $a1
 ; LA32-NEXT:    ret
@@ -43,8 +42,7 @@ define i32 @select_eq_0f_i32(i32 %c, i32 %a, i32 %b) {
 ;
 ; LA32-LABEL: select_eq_0f_i32:
 ; LA32:       # %bb.0:
-; LA32-NEXT:    sltui $a0, $a0, 1
-; LA32-NEXT:    addi.w $a0, $a0, -1
+; LA32-NEXT:    sub.w $a0, $zero, $a0
 ; LA32-NEXT:    and $a0, $a0, $a2
 ; LA32-NEXT:    ret
   %p = icmp eq i32 %c, 0
@@ -56,25 +54,25 @@ define i32 @select_eq_tf_i32(i32 %c, i32 %a, i32 %b) {
 ; LA64-LABEL: select_eq_tf_i32:
 ; LA64:       # %bb.0:
 ; LA64-NEXT:    addi.w $a0, $a0, 0
-; LA64-NEXT:    maskeqz $a2, $a2, $a0
-; LA64-NEXT:    masknez $a0, $a1, $a0
-; LA64-NEXT:    or $a0, $a0, $a2
+; LA64-NEXT:    masknez $a1, $a1, $a0
+; LA64-NEXT:    maskeqz $a0, $a2, $a0
+; LA64-NEXT:    or $a0, $a0, $a1
 ; LA64-NEXT:    ret
 ;
 ; LA32S-LABEL: select_eq_tf_i32:
 ; LA32S:       # %bb.0:
-; LA32S-NEXT:    maskeqz $a2, $a2, $a0
-; LA32S-NEXT:    masknez $a0, $a1, $a0
-; LA32S-NEXT:    or $a0, $a0, $a2
+; LA32S-NEXT:    masknez $a1, $a1, $a0
+; LA32S-NEXT:    maskeqz $a0, $a2, $a0
+; LA32S-NEXT:    or $a0, $a0, $a1
 ; LA32S-NEXT:    ret
 ;
 ; LA32-LABEL: select_eq_tf_i32:
 ; LA32:       # %bb.0:
-; LA32-NEXT:    beq $a0, $zero, .LBB2_2
+; LA32-NEXT:    bne $a0, $zero, .LBB2_2
 ; LA32-NEXT:  # %bb.1:
-; LA32-NEXT:    move $a1, $a2
+; LA32-NEXT:    move $a2, $a1
 ; LA32-NEXT:  .LBB2_2:
-; LA32-NEXT:    move $a0, $a1
+; LA32-NEXT:    move $a0, $a2
 ; LA32-NEXT:    ret
   %p = icmp eq i32 %c, 0
   %r = select i1 %p, i32 %a, i32 %b
@@ -85,29 +83,29 @@ define i32 @select_eq_constants_i32(i32 %c, i32 %a, i32 %b) {
 ; LA64-LABEL: select_eq_constants_i32:
 ; LA64:       # %bb.0:
 ; LA64-NEXT:    addi.w $a0, $a0, 0
-; LA64-NEXT:    ori $a1, $zero, 7
-; LA64-NEXT:    maskeqz $a1, $a1, $a0
-; LA64-NEXT:    ori $a2, $zero, 5
-; LA64-NEXT:    masknez $a0, $a2, $a0
+; LA64-NEXT:    ori $a1, $zero, 5
+; LA64-NEXT:    masknez $a1, $a1, $a0
+; LA64-NEXT:    ori $a2, $zero, 7
+; LA64-NEXT:    maskeqz $a0, $a2, $a0
 ; LA64-NEXT:    or $a0, $a0, $a1
 ; LA64-NEXT:    ret
 ;
 ; LA32S-LABEL: select_eq_constants_i32:
 ; LA32S:       # %bb.0:
-; LA32S-NEXT:    ori $a1, $zero, 7
-; LA32S-NEXT:    maskeqz $a1, $a1, $a0
-; LA32S-NEXT:    ori $a2, $zero, 5
-; LA32S-NEXT:    masknez $a0, $a2, $a0
+; LA32S-NEXT:    ori $a1, $zero, 5
+; LA32S-NEXT:    masknez $a1, $a1, $a0
+; LA32S-NEXT:    ori $a2, $zero, 7
+; LA32S-NEXT:    maskeqz $a0, $a2, $a0
 ; LA32S-NEXT:    or $a0, $a0, $a1
 ; LA32S-NEXT:    ret
 ;
 ; LA32-LABEL: select_eq_constants_i32:
 ; LA32:       # %bb.0:
 ; LA32-NEXT:    move $a1, $a0
-; LA32-NEXT:    ori $a0, $zero, 5
-; LA32-NEXT:    beq $a1, $zero, .LBB3_2
-; LA32-NEXT:  # %bb.1:
 ; LA32-NEXT:    ori $a0, $zero, 7
+; LA32-NEXT:    bne $a1, $zero, .LBB3_2
+; LA32-NEXT:  # %bb.1:
+; LA32-NEXT:    ori $a0, $zero, 5
 ; LA32-NEXT:  .LBB3_2:
 ; LA32-NEXT:    ret
   %p = icmp eq i32 %c, 0
@@ -129,8 +127,7 @@ define i32 @select_ne_t0_i32(i32 %c, i32 %a, i32 %b) {
 ;
 ; LA32-LABEL: select_ne_t0_i32:
 ; LA32:       # %bb.0:
-; LA32-NEXT:    sltui $a0, $a0, 1
-; LA32-NEXT:    addi.w $a0, $a0, -1
+; LA32-NEXT:    sub.w $a0, $zero, $a0
 ; LA32-NEXT:    and $a0, $a0, $a1
 ; LA32-NEXT:    ret
   %p = icmp ne i32 %c, 0
@@ -152,7 +149,6 @@ define i32 @select_ne_0f_i32(i32 %c, i32 %a, i32 %b) {
 ;
 ; LA32-LABEL: select_ne_0f_i32:
 ; LA32:       # %bb.0:
-; LA32-NEXT:    sltu $a0, $zero, $a0
 ; LA32-NEXT:    addi.w $a0, $a0, -1
 ; LA32-NEXT:    and $a0, $a0, $a2
 ; LA32-NEXT:    ret
@@ -279,9 +275,9 @@ define i64 @select_eq_0f_i64(i64 %c, i64 %a, i64 %b) {
 define i64 @select_eq_tf_i64(i64 %c, i64 %a, i64 %b) {
 ; LA64-LABEL: select_eq_tf_i64:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    maskeqz $a2, $a2, $a0
-; LA64-NEXT:    masknez $a0, $a1, $a0
-; LA64-NEXT:    or $a0, $a0, $a2
+; LA64-NEXT:    masknez $a1, $a1, $a0
+; LA64-NEXT:    maskeqz $a0, $a2, $a0
+; LA64-NEXT:    or $a0, $a0, $a1
 ; LA64-NEXT:    ret
 ;
 ; LA32S-LABEL: select_eq_tf_i64:
@@ -314,20 +310,20 @@ define i64 @select_eq_tf_i64(i64 %c, i64 %a, i64 %b) {
 define i64 @select_eq_constants_i64(i64 %c, i64 %a, i64 %b) {
 ; LA64-LABEL: select_eq_constants_i64:
 ; LA64:       # %bb.0:
-; LA64-NEXT:    ori $a1, $zero, 7
-; LA64-NEXT:    maskeqz $a1, $a1, $a0
-; LA64-NEXT:    ori $a2, $zero, 5
-; LA64-NEXT:    masknez $a0, $a2, $a0
+; LA64-NEXT:    ori $a1, $zero, 5
+; LA64-NEXT:    masknez $a1, $a1, $a0
+; LA64-NEXT:    ori $a2, $zero, 7
+; LA64-NEXT:    maskeqz $a0, $a2, $a0
 ; LA64-NEXT:    or $a0, $a0, $a1
 ; LA64-NEXT:    ret
 ;
 ; LA32S-LABEL: select_eq_constants_i64:
 ; LA32S:       # %bb.0:
 ; LA32S-NEXT:    or $a0, $a0, $a1
-; LA32S-NEXT:    ori $a1, $zero, 7
-; LA32S-NEXT:    maskeqz $a1, $a1, $a0
-; LA32S-NEXT:    ori $a2, $zero, 5
-; LA32S-NEXT:    masknez $a0, $a2, $a0
+; LA32S-NEXT:    ori $a1, $zero, 5
+; LA32S-NEXT:    masknez $a1, $a1, $a0
+; LA32S-NEXT:    ori $a2, $zero, 7
+; LA32S-NEXT:    maskeqz $a0, $a2, $a0
 ; LA32S-NEXT:    or $a0, $a0, $a1
 ; LA32S-NEXT:    move $a1, $zero
 ; LA32S-NEXT:    ret
@@ -335,10 +331,10 @@ define i64 @select_eq_constants_i64(i64 %c, i64 %a, i64 %b) {
 ; LA32-LABEL: select_eq_constants_i64:
 ; LA32:       # %bb.0:
 ; LA32-NEXT:    or $a1, $a0, $a1
-; LA32-NEXT:    ori $a0, $zero, 5
-; LA32-NEXT:    beq $a1, $zero, .LBB11_2
-; LA32-NEXT:  # %bb.1:
 ; LA32-NEXT:    ori $a0, $zero, 7
+; LA32-NEXT:    bne $a1, $zero, .LBB11_2
+; LA32-NEXT:  # %bb.1:
+; LA32-NEXT:    ori $a0, $zero, 5
 ; LA32-NEXT:  .LBB11_2:
 ; LA32-NEXT:    move $a1, $zero
 ; LA32-NEXT:    ret
@@ -475,9 +471,9 @@ define i64 @select_trunc_i32(i64 %c, i64 %a, i64 %b) {
 ; LA64-LABEL: select_trunc_i32:
 ; LA64:       # %bb.0:
 ; LA64-NEXT:    addi.w $a0, $a0, 0
-; LA64-NEXT:    maskeqz $a2, $a2, $a0
-; LA64-NEXT:    masknez $a0, $a1, $a0
-; LA64-NEXT:    or $a0, $a0, $a2
+; LA64-NEXT:    masknez $a1, $a1, $a0
+; LA64-NEXT:    maskeqz $a0, $a2, $a0
+; LA64-NEXT:    or $a0, $a0, $a1
 ; LA64-NEXT:    ret
 ;
 ; LA32S-LABEL: select_trunc_i32:
@@ -685,8 +681,7 @@ define i64 @select_multi_use_across_call(i64 %c, i64 %a, i64 %b) nounwind {
 ; LA64-NEXT:    move $fp, $a2
 ; LA64-NEXT:    move $s0, $a1
 ; LA64-NEXT:    sltu $s1, $zero, $a0
-; LA64-NEXT:    pcaddu18i $ra, %call36(g)
-; LA64-NEXT:    jirl $ra, $ra, 0
+; LA64-NEXT:    bl g
 ; LA64-NEXT:    masknez $a0, $fp, $s1
 ; LA64-NEXT:    maskeqz $a1, $s0, $s1
 ; LA64-NEXT:    or $a0, $a1, $a0

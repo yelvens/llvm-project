@@ -972,24 +972,24 @@ define signext i32 @bug(i32 signext %x) {
 ; CHECK-NEXT:    addi.d $a1, $a1, -1
 ; CHECK-NEXT:    andi $a1, $a1, 16
 ; CHECK-NEXT:    bstrpick.d $a2, $a0, 31, 24
-; CHECK-NEXT:    addi.d $a3, $zero, -8
-; CHECK-NEXT:    masknez $a3, $a3, $a2
-; CHECK-NEXT:    add.d $a1, $a1, $a3
 ; CHECK-NEXT:    sltui $a2, $a2, 1
+; CHECK-NEXT:    addi.d $a3, $zero, -8
+; CHECK-NEXT:    maskeqz $a3, $a3, $a2
+; CHECK-NEXT:    add.d $a1, $a1, $a3
 ; CHECK-NEXT:    slli.d $a2, $a2, 3
 ; CHECK-NEXT:    sll.d $a0, $a0, $a2
 ; CHECK-NEXT:    bstrpick.d $a2, $a0, 31, 28
-; CHECK-NEXT:    addi.d $a3, $zero, -4
-; CHECK-NEXT:    masknez $a3, $a3, $a2
-; CHECK-NEXT:    add.d $a1, $a1, $a3
 ; CHECK-NEXT:    sltui $a2, $a2, 1
+; CHECK-NEXT:    addi.d $a3, $zero, -4
+; CHECK-NEXT:    maskeqz $a3, $a3, $a2
+; CHECK-NEXT:    add.d $a1, $a1, $a3
 ; CHECK-NEXT:    slli.d $a2, $a2, 2
 ; CHECK-NEXT:    sll.d $a0, $a0, $a2
 ; CHECK-NEXT:    bstrpick.d $a2, $a0, 31, 30
-; CHECK-NEXT:    addi.d $a3, $zero, -2
-; CHECK-NEXT:    masknez $a3, $a3, $a2
-; CHECK-NEXT:    add.d $a1, $a1, $a3
 ; CHECK-NEXT:    sltui $a2, $a2, 1
+; CHECK-NEXT:    addi.d $a3, $zero, -2
+; CHECK-NEXT:    maskeqz $a3, $a3, $a2
+; CHECK-NEXT:    add.d $a1, $a1, $a3
 ; CHECK-NEXT:    slli.d $a2, $a2, 1
 ; CHECK-NEXT:    sll.w $a0, $a0, $a2
 ; CHECK-NEXT:    nor $a0, $a0, $zero
@@ -1012,24 +1012,24 @@ define signext i32 @bug(i32 signext %x) {
 ; NORMV-NEXT:    addi.d $a1, $a1, -1
 ; NORMV-NEXT:    andi $a1, $a1, 16
 ; NORMV-NEXT:    bstrpick.d $a2, $a0, 31, 24
-; NORMV-NEXT:    addi.d $a3, $zero, -8
-; NORMV-NEXT:    masknez $a3, $a3, $a2
-; NORMV-NEXT:    add.d $a1, $a1, $a3
 ; NORMV-NEXT:    sltui $a2, $a2, 1
+; NORMV-NEXT:    addi.d $a3, $zero, -8
+; NORMV-NEXT:    maskeqz $a3, $a3, $a2
+; NORMV-NEXT:    add.d $a1, $a1, $a3
 ; NORMV-NEXT:    slli.d $a2, $a2, 3
 ; NORMV-NEXT:    sll.d $a0, $a0, $a2
 ; NORMV-NEXT:    bstrpick.d $a2, $a0, 31, 28
-; NORMV-NEXT:    addi.d $a3, $zero, -4
-; NORMV-NEXT:    masknez $a3, $a3, $a2
-; NORMV-NEXT:    add.d $a1, $a1, $a3
 ; NORMV-NEXT:    sltui $a2, $a2, 1
+; NORMV-NEXT:    addi.d $a3, $zero, -4
+; NORMV-NEXT:    maskeqz $a3, $a3, $a2
+; NORMV-NEXT:    add.d $a1, $a1, $a3
 ; NORMV-NEXT:    slli.d $a2, $a2, 2
 ; NORMV-NEXT:    sll.d $a0, $a0, $a2
 ; NORMV-NEXT:    bstrpick.d $a2, $a0, 31, 30
-; NORMV-NEXT:    addi.d $a3, $zero, -2
-; NORMV-NEXT:    masknez $a3, $a3, $a2
-; NORMV-NEXT:    add.d $a1, $a1, $a3
 ; NORMV-NEXT:    sltui $a2, $a2, 1
+; NORMV-NEXT:    addi.d $a3, $zero, -2
+; NORMV-NEXT:    maskeqz $a3, $a3, $a2
+; NORMV-NEXT:    add.d $a1, $a1, $a3
 ; NORMV-NEXT:    slli.d $a2, $a2, 1
 ; NORMV-NEXT:    sll.w $a0, $a0, $a2
 ; NORMV-NEXT:    nor $a0, $a0, $zero
@@ -1528,13 +1528,7 @@ define i1 @test22() {
 ; CHECK:       # %bb.0: # %entry
 ; CHECK-NEXT:    vrepli.b $vr0, 0
 ; CHECK-NEXT:    vsetnez.v $fcc0, $vr0
-; CHECK-NEXT:    bcnez $fcc0, .LBB25_2
-; CHECK-NEXT:  # %bb.1: # %entry
-; CHECK-NEXT:    addi.w $a0, $zero, 0
-; CHECK-NEXT:    sltui $a0, $a0, 1
-; CHECK-NEXT:    ret
-; CHECK-NEXT:  .LBB25_2: # %entry
-; CHECK-NEXT:    addi.w $a0, $zero, 1
+; CHECK-NEXT:    movcf2gr $a0, $fcc0
 ; CHECK-NEXT:    sltui $a0, $a0, 1
 ; CHECK-NEXT:    ret
 ;
@@ -1542,14 +1536,7 @@ define i1 @test22() {
 ; NORMV:       # %bb.0: # %entry
 ; NORMV-NEXT:    vrepli.b $vr0, 0
 ; NORMV-NEXT:    vsetnez.v $fcc0, $vr0
-; NORMV-NEXT:    bcnez $fcc0, .LBB25_2
-; NORMV-NEXT:  # %bb.1: # %entry
-; NORMV-NEXT:    addi.d $a0, $zero, 0
-; NORMV-NEXT:    b .LBB25_3
-; NORMV-NEXT:  .LBB25_2: # %entry
-; NORMV-NEXT:    addi.d $a0, $zero, 1
-; NORMV-NEXT:  .LBB25_3: # %entry
-; NORMV-NEXT:    addi.w $a0, $a0, 0
+; NORMV-NEXT:    movcf2gr $a0, $fcc0
 ; NORMV-NEXT:    sltui $a0, $a0, 1
 ; NORMV-NEXT:    ret
 entry:

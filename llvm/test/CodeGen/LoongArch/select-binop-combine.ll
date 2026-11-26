@@ -677,8 +677,8 @@ define i64 @sub_imm_subtrahend_noopt(i64 %a, i32 signext %c, i32 signext %d) nou
 ; LA32:       # %bb.0: # %entry
 ; LA32-NEXT:    sltui $a4, $a0, 6
 ; LA32-NEXT:    xori $a4, $a4, 1
-; LA32-NEXT:    add.w $a4, $a1, $a4
-; LA32-NEXT:    sub.w $a4, $zero, $a4
+; LA32-NEXT:    sub.w $a5, $zero, $a1
+; LA32-NEXT:    sub.w $a4, $a5, $a4
 ; LA32-NEXT:    ori $a5, $zero, 5
 ; LA32-NEXT:    sub.w $a5, $a5, $a0
 ; LA32-NEXT:    slt $a2, $a2, $a3

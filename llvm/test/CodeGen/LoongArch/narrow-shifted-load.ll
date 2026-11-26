@@ -122,10 +122,10 @@ define i64 @variable_shift(ptr %a, i64 %s) {
 ; LA32-NEXT:    sll.w $a0, $a0, $a1
 ; LA32-NEXT:    addi.w $a1, $a1, -32
 ; LA32-NEXT:    srai.w $a1, $a1, 31
+; LA32-NEXT:    lu12i.w $a2, 15
+; LA32-NEXT:    ori $a2, $a2, 3840
+; LA32-NEXT:    and $a1, $a1, $a2
 ; LA32-NEXT:    and $a0, $a1, $a0
-; LA32-NEXT:    lu12i.w $a1, 15
-; LA32-NEXT:    ori $a1, $a1, 3840
-; LA32-NEXT:    and $a0, $a0, $a1
 ; LA32-NEXT:    move $a1, $zero
 ; LA32-NEXT:    ret
 ;

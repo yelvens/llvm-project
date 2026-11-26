@@ -27,8 +27,7 @@ define i64 @sum_ptr(i64 %n) {
 ; CHECK-NEXT:    move $a0, $a1
 ; CHECK-NEXT:    ret
 ; CHECK-NEXT:  .LBB0_4:
-; CHECK-NEXT:    move $a1, $zero
-; CHECK-NEXT:    move $a0, $a1
+; CHECK-NEXT:    move $a0, $zero
 ; CHECK-NEXT:    ret
 entry:
   %cmp = icmp sgt i64 %n, 0
@@ -70,8 +69,7 @@ define i64 @sum_idx(i64 %n) {
 ; CHECK-NEXT:    move $a0, $a1
 ; CHECK-NEXT:    ret
 ; CHECK-NEXT:  .LBB1_4:
-; CHECK-NEXT:    move $a1, $zero
-; CHECK-NEXT:    move $a0, $a1
+; CHECK-NEXT:    move $a0, $zero
 ; CHECK-NEXT:    ret
 entry:
   %cmp = icmp sgt i64 %n, 0
@@ -236,8 +234,7 @@ define i32 @index_i32(i64 %n) {
 ; CHECK-NEXT:    move $a0, $a1
 ; CHECK-NEXT:    ret
 ; CHECK-NEXT:  .LBB5_4:
-; CHECK-NEXT:    move $a1, $zero
-; CHECK-NEXT:    move $a0, $a1
+; CHECK-NEXT:    move $a0, $zero
 ; CHECK-NEXT:    ret
 entry:
   %cmp = icmp sgt i64 %n, 0

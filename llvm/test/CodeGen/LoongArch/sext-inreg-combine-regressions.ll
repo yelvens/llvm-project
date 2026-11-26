@@ -158,8 +158,7 @@ define i64 @sub_sext_not_slt(i64 %x, i64 %y) {
 define i64 @neg_zext_sub_c_bool(i64 %a, i64 %b) {
 ; CHECK-LABEL: neg_zext_sub_c_bool:
 ; CHECK:       # %bb.0:
-; CHECK-NEXT:    addi.d $a0, $a0, 1
-; CHECK-NEXT:    sltu $a0, $zero, $a0
+; CHECK-NEXT:    sltui $a0, $a0, -1
 ; CHECK-NEXT:    addi.d $a0, $a0, -2048
 ; CHECK-NEXT:    xor $a0, $a0, $a1
 ; CHECK-NEXT:    ret
@@ -265,8 +264,8 @@ define i64 @fuzz_b296_f4(i64 %a, i64 %b, i64 %c, double %fa, double %fb) nounwin
 ; CHECK-LABEL: fuzz_b296_f4:
 ; CHECK:       # %bb.0:
 ; CHECK-NEXT:    slli.d $a0, $a1, 32
-; CHECK-NEXT:    addi.w $a1, $zero, -1
-; CHECK-NEXT:    slt $a0, $a1, $a0
+; CHECK-NEXT:    slti $a0, $a0, 0
+; CHECK-NEXT:    xori $a0, $a0, 1
 ; CHECK-NEXT:    nor $a0, $a0, $zero
 ; CHECK-NEXT:    slli.d $a0, $a0, 31
 ; CHECK-NEXT:    xor $a0, $a2, $a0

@@ -292,14 +292,14 @@ define i1 @and_slt_mask(i64 %x, i64 %m) nounwind {
 ; LA32-LABEL: and_slt_mask:
 ; LA32:       # %bb.0:
 ; LA32-NEXT:    andn $a4, $a3, $a1
-; LA32-NEXT:    beq $a4, $zero, .LBB16_2
+; LA32-NEXT:    bne $a4, $zero, .LBB16_2
 ; LA32-NEXT:  # %bb.1:
-; LA32-NEXT:    and $a0, $a1, $a3
-; LA32-NEXT:    slt $a0, $a0, $a3
-; LA32-NEXT:    ret
-; LA32-NEXT:  .LBB16_2:
 ; LA32-NEXT:    and $a0, $a0, $a2
 ; LA32-NEXT:    sltu $a0, $a0, $a2
+; LA32-NEXT:    ret
+; LA32-NEXT:  .LBB16_2:
+; LA32-NEXT:    and $a0, $a1, $a3
+; LA32-NEXT:    slt $a0, $a0, $a3
 ; LA32-NEXT:    ret
 ;
 ; LA64-LABEL: and_slt_mask:
