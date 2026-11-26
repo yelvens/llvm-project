@@ -7641,6 +7641,21 @@ static SDValue performSUBCombine(SDNode *N, SelectionDAG &DAG,
   if (SDValue V = combineSubOfBoolean(N, DAG))
     return V;
 
+  // fold (sub 0, (select c, (sub X, Y), (sub Y, X)))
+  //   -> (select c, (sub Y, X), (sub X, Y))
+  // The two arms are negatives of each other, so negating the select is just
+  // swapping the arms and removes the final subtract.
+  if (isNullConstant(N0) && N1.getOpcode() == ISD::SELECT && N1.hasOneUse()) {
+    SDValue TrueV = N1.getOperand(1);
+    SDValue FalseV = N1.getOperand(2);
+    if (TrueV.getOpcode() == ISD::SUB && FalseV.getOpcode() == ISD::SUB &&
+        TrueV.getOperand(0) == FalseV.getOperand(1) &&
+        TrueV.getOperand(1) == FalseV.getOperand(0)) {
+      SDLoc DL(N);
+      return DAG.getSelect(DL, VT, N1.getOperand(0), FalseV, TrueV);
+    }
+  }
+
   // fold (sub 0, (setcc x, 0, setlt)) -> (sra x, xlen - 1)
   if (isNullConstant(N0) && N1.getOpcode() == ISD::SETCC && N1.hasOneUse() &&
       isNullConstant(N1.getOperand(1)) &&

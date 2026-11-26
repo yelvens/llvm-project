@@ -7,10 +7,9 @@ define i64 @neg_select_sub(i64 %x, i64 %y, i1 %c) {
 ; CHECK-NEXT:    andi $a2, $a2, 1
 ; CHECK-NEXT:    sub.d $a3, $a0, $a1
 ; CHECK-NEXT:    sub.d $a0, $a1, $a0
-; CHECK-NEXT:    masknez $a0, $a0, $a2
-; CHECK-NEXT:    maskeqz $a1, $a3, $a2
-; CHECK-NEXT:    or $a0, $a1, $a0
-; CHECK-NEXT:    sub.d $a0, $zero, $a0
+; CHECK-NEXT:    masknez $a1, $a3, $a2
+; CHECK-NEXT:    maskeqz $a0, $a0, $a2
+; CHECK-NEXT:    or $a0, $a0, $a1
 ; CHECK-NEXT:    ret
   %d1 = sub i64 %x, %y
   %d2 = sub i64 %y, %x
@@ -25,10 +24,9 @@ define i64 @neg_select_sub_swapped(i64 %x, i64 %y, i1 %c) {
 ; CHECK-NEXT:    andi $a2, $a2, 1
 ; CHECK-NEXT:    sub.d $a3, $a0, $a1
 ; CHECK-NEXT:    sub.d $a0, $a1, $a0
-; CHECK-NEXT:    masknez $a1, $a3, $a2
-; CHECK-NEXT:    maskeqz $a0, $a0, $a2
-; CHECK-NEXT:    or $a0, $a0, $a1
-; CHECK-NEXT:    sub.d $a0, $zero, $a0
+; CHECK-NEXT:    masknez $a0, $a0, $a2
+; CHECK-NEXT:    maskeqz $a1, $a3, $a2
+; CHECK-NEXT:    or $a0, $a1, $a0
 ; CHECK-NEXT:    ret
   %d1 = sub i64 %x, %y
   %d2 = sub i64 %y, %x
