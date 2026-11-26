@@ -357,10 +357,12 @@ define i8 @fptosi_sat_f64_to_i8(double %a) nounwind {
 ; LA64F-NEXT:    st.d $s0, $sp, 8 # 8-byte Folded Spill
 ; LA64F-NEXT:    move $fp, $a0
 ; LA64F-NEXT:    lu52i.d $a1, $zero, -1018
-; LA64F-NEXT:    bl __gedf2
+; LA64F-NEXT:    pcaddu18i $ra, %call36(__gedf2)
+; LA64F-NEXT:    jirl $ra, $ra, 0
 ; LA64F-NEXT:    slti $s0, $a0, 0
 ; LA64F-NEXT:    move $a0, $fp
-; LA64F-NEXT:    bl __fixdfdi
+; LA64F-NEXT:    pcaddu18i $ra, %call36(__fixdfdi)
+; LA64F-NEXT:    jirl $ra, $ra, 0
 ; LA64F-NEXT:    masknez $a0, $a0, $s0
 ; LA64F-NEXT:    addi.w $a1, $zero, -128
 ; LA64F-NEXT:    maskeqz $a1, $a1, $s0
@@ -368,7 +370,8 @@ define i8 @fptosi_sat_f64_to_i8(double %a) nounwind {
 ; LA64F-NEXT:    lu12i.w $a0, 65919
 ; LA64F-NEXT:    slli.d $a1, $a0, 34
 ; LA64F-NEXT:    move $a0, $fp
-; LA64F-NEXT:    bl __gtdf2
+; LA64F-NEXT:    pcaddu18i $ra, %call36(__gtdf2)
+; LA64F-NEXT:    jirl $ra, $ra, 0
 ; LA64F-NEXT:    slti $a0, $a0, 1
 ; LA64F-NEXT:    maskeqz $a1, $s0, $a0
 ; LA64F-NEXT:    ori $a2, $zero, 127
@@ -376,7 +379,8 @@ define i8 @fptosi_sat_f64_to_i8(double %a) nounwind {
 ; LA64F-NEXT:    or $s0, $a1, $a0
 ; LA64F-NEXT:    move $a0, $fp
 ; LA64F-NEXT:    move $a1, $fp
-; LA64F-NEXT:    bl __unorddf2
+; LA64F-NEXT:    pcaddu18i $ra, %call36(__unorddf2)
+; LA64F-NEXT:    jirl $ra, $ra, 0
 ; LA64F-NEXT:    masknez $a0, $s0, $a0
 ; LA64F-NEXT:    ld.d $s0, $sp, 8 # 8-byte Folded Reload
 ; LA64F-NEXT:    ld.d $fp, $sp, 16 # 8-byte Folded Reload
@@ -474,10 +478,12 @@ define i16 @fptosi_sat_f64_to_i16(double %a) nounwind {
 ; LA64F-NEXT:    st.d $s0, $sp, 8 # 8-byte Folded Spill
 ; LA64F-NEXT:    move $fp, $a0
 ; LA64F-NEXT:    lu52i.d $a1, $zero, -1010
-; LA64F-NEXT:    bl __gedf2
+; LA64F-NEXT:    pcaddu18i $ra, %call36(__gedf2)
+; LA64F-NEXT:    jirl $ra, $ra, 0
 ; LA64F-NEXT:    slti $s0, $a0, 0
 ; LA64F-NEXT:    move $a0, $fp
-; LA64F-NEXT:    bl __fixdfdi
+; LA64F-NEXT:    pcaddu18i $ra, %call36(__fixdfdi)
+; LA64F-NEXT:    jirl $ra, $ra, 0
 ; LA64F-NEXT:    masknez $a0, $a0, $s0
 ; LA64F-NEXT:    lu12i.w $a1, -8
 ; LA64F-NEXT:    maskeqz $a1, $a1, $s0
@@ -486,7 +492,8 @@ define i16 @fptosi_sat_f64_to_i16(double %a) nounwind {
 ; LA64F-NEXT:    lu32i.d $a0, -64
 ; LA64F-NEXT:    lu52i.d $a1, $a0, 1037
 ; LA64F-NEXT:    move $a0, $fp
-; LA64F-NEXT:    bl __gtdf2
+; LA64F-NEXT:    pcaddu18i $ra, %call36(__gtdf2)
+; LA64F-NEXT:    jirl $ra, $ra, 0
 ; LA64F-NEXT:    slti $a0, $a0, 1
 ; LA64F-NEXT:    maskeqz $a1, $s0, $a0
 ; LA64F-NEXT:    lu12i.w $a2, 7
@@ -495,7 +502,8 @@ define i16 @fptosi_sat_f64_to_i16(double %a) nounwind {
 ; LA64F-NEXT:    or $s0, $a1, $a0
 ; LA64F-NEXT:    move $a0, $fp
 ; LA64F-NEXT:    move $a1, $fp
-; LA64F-NEXT:    bl __unorddf2
+; LA64F-NEXT:    pcaddu18i $ra, %call36(__unorddf2)
+; LA64F-NEXT:    jirl $ra, $ra, 0
 ; LA64F-NEXT:    masknez $a0, $s0, $a0
 ; LA64F-NEXT:    ld.d $s0, $sp, 8 # 8-byte Folded Reload
 ; LA64F-NEXT:    ld.d $fp, $sp, 16 # 8-byte Folded Reload
@@ -582,10 +590,12 @@ define i32 @fptosi_sat_f64_to_i32(double %a) nounwind {
 ; LA64F-NEXT:    st.d $s0, $sp, 8 # 8-byte Folded Spill
 ; LA64F-NEXT:    move $fp, $a0
 ; LA64F-NEXT:    lu52i.d $a1, $zero, -994
-; LA64F-NEXT:    bl __gedf2
+; LA64F-NEXT:    pcaddu18i $ra, %call36(__gedf2)
+; LA64F-NEXT:    jirl $ra, $ra, 0
 ; LA64F-NEXT:    slti $s0, $a0, 0
 ; LA64F-NEXT:    move $a0, $fp
-; LA64F-NEXT:    bl __fixdfdi
+; LA64F-NEXT:    pcaddu18i $ra, %call36(__fixdfdi)
+; LA64F-NEXT:    jirl $ra, $ra, 0
 ; LA64F-NEXT:    masknez $a0, $a0, $s0
 ; LA64F-NEXT:    lu12i.w $a1, -524288
 ; LA64F-NEXT:    maskeqz $a1, $a1, $s0
@@ -593,7 +603,8 @@ define i32 @fptosi_sat_f64_to_i32(double %a) nounwind {
 ; LA64F-NEXT:    lu12i.w $a0, -1024
 ; LA64F-NEXT:    lu52i.d $a1, $a0, 1053
 ; LA64F-NEXT:    move $a0, $fp
-; LA64F-NEXT:    bl __gtdf2
+; LA64F-NEXT:    pcaddu18i $ra, %call36(__gtdf2)
+; LA64F-NEXT:    jirl $ra, $ra, 0
 ; LA64F-NEXT:    slti $a0, $a0, 1
 ; LA64F-NEXT:    maskeqz $a1, $s0, $a0
 ; LA64F-NEXT:    lu12i.w $a2, 524287
@@ -602,7 +613,8 @@ define i32 @fptosi_sat_f64_to_i32(double %a) nounwind {
 ; LA64F-NEXT:    or $s0, $a1, $a0
 ; LA64F-NEXT:    move $a0, $fp
 ; LA64F-NEXT:    move $a1, $fp
-; LA64F-NEXT:    bl __unorddf2
+; LA64F-NEXT:    pcaddu18i $ra, %call36(__unorddf2)
+; LA64F-NEXT:    jirl $ra, $ra, 0
 ; LA64F-NEXT:    masknez $a0, $s0, $a0
 ; LA64F-NEXT:    ld.d $s0, $sp, 8 # 8-byte Folded Reload
 ; LA64F-NEXT:    ld.d $fp, $sp, 16 # 8-byte Folded Reload
@@ -733,10 +745,12 @@ define i64 @fptosi_sat_f64_to_i64(double %a) nounwind {
 ; LA64F-NEXT:    st.d $s1, $sp, 0 # 8-byte Folded Spill
 ; LA64F-NEXT:    move $fp, $a0
 ; LA64F-NEXT:    lu52i.d $a1, $zero, -962
-; LA64F-NEXT:    bl __gedf2
+; LA64F-NEXT:    pcaddu18i $ra, %call36(__gedf2)
+; LA64F-NEXT:    jirl $ra, $ra, 0
 ; LA64F-NEXT:    slti $s0, $a0, 0
 ; LA64F-NEXT:    move $a0, $fp
-; LA64F-NEXT:    bl __fixdfdi
+; LA64F-NEXT:    pcaddu18i $ra, %call36(__fixdfdi)
+; LA64F-NEXT:    jirl $ra, $ra, 0
 ; LA64F-NEXT:    masknez $a0, $a0, $s0
 ; LA64F-NEXT:    lu52i.d $a1, $zero, -2048
 ; LA64F-NEXT:    maskeqz $a1, $a1, $s0
@@ -744,7 +758,8 @@ define i64 @fptosi_sat_f64_to_i64(double %a) nounwind {
 ; LA64F-NEXT:    addi.w $s1, $zero, -1
 ; LA64F-NEXT:    lu52i.d $a1, $s1, 1085
 ; LA64F-NEXT:    move $a0, $fp
-; LA64F-NEXT:    bl __gtdf2
+; LA64F-NEXT:    pcaddu18i $ra, %call36(__gtdf2)
+; LA64F-NEXT:    jirl $ra, $ra, 0
 ; LA64F-NEXT:    slti $a0, $a0, 1
 ; LA64F-NEXT:    maskeqz $a1, $s0, $a0
 ; LA64F-NEXT:    lu52i.d $a2, $s1, 2047
@@ -752,7 +767,8 @@ define i64 @fptosi_sat_f64_to_i64(double %a) nounwind {
 ; LA64F-NEXT:    or $s0, $a1, $a0
 ; LA64F-NEXT:    move $a0, $fp
 ; LA64F-NEXT:    move $a1, $fp
-; LA64F-NEXT:    bl __unorddf2
+; LA64F-NEXT:    pcaddu18i $ra, %call36(__unorddf2)
+; LA64F-NEXT:    jirl $ra, $ra, 0
 ; LA64F-NEXT:    masknez $a0, $s0, $a0
 ; LA64F-NEXT:    ld.d $s1, $sp, 0 # 8-byte Folded Reload
 ; LA64F-NEXT:    ld.d $s0, $sp, 8 # 8-byte Folded Reload
@@ -878,10 +894,12 @@ define i64 @fptosi_nanguard_f64_to_i64(double %a) nounwind {
 ; LA64F-NEXT:    st.d $s0, $sp, 8 # 8-byte Folded Spill
 ; LA64F-NEXT:    move $fp, $a0
 ; LA64F-NEXT:    move $a1, $a0
-; LA64F-NEXT:    bl __unorddf2
+; LA64F-NEXT:    pcaddu18i $ra, %call36(__unorddf2)
+; LA64F-NEXT:    jirl $ra, $ra, 0
 ; LA64F-NEXT:    move $s0, $a0
 ; LA64F-NEXT:    move $a0, $fp
-; LA64F-NEXT:    bl __fixdfdi
+; LA64F-NEXT:    pcaddu18i $ra, %call36(__fixdfdi)
+; LA64F-NEXT:    jirl $ra, $ra, 0
 ; LA64F-NEXT:    masknez $a0, $a0, $s0
 ; LA64F-NEXT:    ld.d $s0, $sp, 8 # 8-byte Folded Reload
 ; LA64F-NEXT:    ld.d $fp, $sp, 16 # 8-byte Folded Reload

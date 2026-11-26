@@ -681,7 +681,8 @@ define i64 @select_multi_use_across_call(i64 %c, i64 %a, i64 %b) nounwind {
 ; LA64-NEXT:    move $fp, $a2
 ; LA64-NEXT:    move $s0, $a1
 ; LA64-NEXT:    sltu $s1, $zero, $a0
-; LA64-NEXT:    bl g
+; LA64-NEXT:    pcaddu18i $ra, %call36(g)
+; LA64-NEXT:    jirl $ra, $ra, 0
 ; LA64-NEXT:    masknez $a0, $fp, $s1
 ; LA64-NEXT:    maskeqz $a1, $s0, $s1
 ; LA64-NEXT:    or $a0, $a1, $a0

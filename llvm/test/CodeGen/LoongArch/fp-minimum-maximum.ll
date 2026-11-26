@@ -69,7 +69,8 @@ define float @minimum_f32(float %a, float %b) {
 ; LA64-SOFT-NEXT:    .cfi_def_cfa_offset 16
 ; LA64-SOFT-NEXT:    st.d $ra, $sp, 8 # 8-byte Folded Spill
 ; LA64-SOFT-NEXT:    .cfi_offset 1, -8
-; LA64-SOFT-NEXT:    bl fminimumf
+; LA64-SOFT-NEXT:    pcaddu18i $ra, %call36(fminimumf)
+; LA64-SOFT-NEXT:    jirl $ra, $ra, 0
 ; LA64-SOFT-NEXT:    ld.d $ra, $sp, 8 # 8-byte Folded Reload
 ; LA64-SOFT-NEXT:    addi.d $sp, $sp, 16
 ; LA64-SOFT-NEXT:    ret
@@ -131,7 +132,8 @@ define float @maximum_f32(float %a, float %b) {
 ; LA64-SOFT-NEXT:    .cfi_def_cfa_offset 16
 ; LA64-SOFT-NEXT:    st.d $ra, $sp, 8 # 8-byte Folded Spill
 ; LA64-SOFT-NEXT:    .cfi_offset 1, -8
-; LA64-SOFT-NEXT:    bl fmaximumf
+; LA64-SOFT-NEXT:    pcaddu18i $ra, %call36(fmaximumf)
+; LA64-SOFT-NEXT:    jirl $ra, $ra, 0
 ; LA64-SOFT-NEXT:    ld.d $ra, $sp, 8 # 8-byte Folded Reload
 ; LA64-SOFT-NEXT:    addi.d $sp, $sp, 16
 ; LA64-SOFT-NEXT:    ret
@@ -167,7 +169,8 @@ define double @minimum_f64(double %a, double %b) {
 ; LA64F-NEXT:    .cfi_def_cfa_offset 16
 ; LA64F-NEXT:    st.d $ra, $sp, 8 # 8-byte Folded Spill
 ; LA64F-NEXT:    .cfi_offset 1, -8
-; LA64F-NEXT:    bl fminimum
+; LA64F-NEXT:    pcaddu18i $ra, %call36(fminimum)
+; LA64F-NEXT:    jirl $ra, $ra, 0
 ; LA64F-NEXT:    ld.d $ra, $sp, 8 # 8-byte Folded Reload
 ; LA64F-NEXT:    addi.d $sp, $sp, 16
 ; LA64F-NEXT:    ret
@@ -199,7 +202,8 @@ define double @minimum_f64(double %a, double %b) {
 ; LA64-SOFT-NEXT:    .cfi_def_cfa_offset 16
 ; LA64-SOFT-NEXT:    st.d $ra, $sp, 8 # 8-byte Folded Spill
 ; LA64-SOFT-NEXT:    .cfi_offset 1, -8
-; LA64-SOFT-NEXT:    bl fminimum
+; LA64-SOFT-NEXT:    pcaddu18i $ra, %call36(fminimum)
+; LA64-SOFT-NEXT:    jirl $ra, $ra, 0
 ; LA64-SOFT-NEXT:    ld.d $ra, $sp, 8 # 8-byte Folded Reload
 ; LA64-SOFT-NEXT:    addi.d $sp, $sp, 16
 ; LA64-SOFT-NEXT:    ret
@@ -235,7 +239,8 @@ define double @maximum_f64(double %a, double %b) {
 ; LA64F-NEXT:    .cfi_def_cfa_offset 16
 ; LA64F-NEXT:    st.d $ra, $sp, 8 # 8-byte Folded Spill
 ; LA64F-NEXT:    .cfi_offset 1, -8
-; LA64F-NEXT:    bl fmaximum
+; LA64F-NEXT:    pcaddu18i $ra, %call36(fmaximum)
+; LA64F-NEXT:    jirl $ra, $ra, 0
 ; LA64F-NEXT:    ld.d $ra, $sp, 8 # 8-byte Folded Reload
 ; LA64F-NEXT:    addi.d $sp, $sp, 16
 ; LA64F-NEXT:    ret
@@ -267,7 +272,8 @@ define double @maximum_f64(double %a, double %b) {
 ; LA64-SOFT-NEXT:    .cfi_def_cfa_offset 16
 ; LA64-SOFT-NEXT:    st.d $ra, $sp, 8 # 8-byte Folded Spill
 ; LA64-SOFT-NEXT:    .cfi_offset 1, -8
-; LA64-SOFT-NEXT:    bl fmaximum
+; LA64-SOFT-NEXT:    pcaddu18i $ra, %call36(fmaximum)
+; LA64-SOFT-NEXT:    jirl $ra, $ra, 0
 ; LA64-SOFT-NEXT:    ld.d $ra, $sp, 8 # 8-byte Folded Reload
 ; LA64-SOFT-NEXT:    addi.d $sp, $sp, 16
 ; LA64-SOFT-NEXT:    ret

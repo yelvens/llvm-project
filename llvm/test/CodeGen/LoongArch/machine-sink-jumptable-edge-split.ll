@@ -43,7 +43,8 @@ define void @f(i32 %x, i32 %a) nounwind {
 ; LA64-NEXT:  .LBB0_7: # %c5
 ; LA64-NEXT:    ori $a0, $zero, 15
 ; LA64-NEXT:  .LBB0_8:
-; LA64-NEXT:    bl g
+; LA64-NEXT:    pcaddu18i $ra, %call36(g)
+; LA64-NEXT:    jirl $ra, $ra, 0
 ; LA64-NEXT:    ld.d $ra, $sp, 8 # 8-byte Folded Reload
 ; LA64-NEXT:    addi.d $sp, $sp, 16
 ; LA64-NEXT:  .LBB0_9: # %exit
@@ -80,7 +81,8 @@ define void @f(i32 %x, i32 %a) nounwind {
 ; LA64-PIC-NEXT:  .LBB0_7: # %c5
 ; LA64-PIC-NEXT:    ori $a0, $zero, 15
 ; LA64-PIC-NEXT:  .LBB0_8:
-; LA64-PIC-NEXT:    bl g
+; LA64-PIC-NEXT:    pcaddu18i $ra, %call36(g)
+; LA64-PIC-NEXT:    jirl $ra, $ra, 0
 ; LA64-PIC-NEXT:    ld.d $ra, $sp, 8 # 8-byte Folded Reload
 ; LA64-PIC-NEXT:    addi.d $sp, $sp, 16
 ; LA64-PIC-NEXT:  .LBB0_9: # %exit

@@ -30,7 +30,8 @@ define i32 @anyext_frame_offset() "frame-pointer"="all" nounwind {
 ; CHECK-NEXT:    lu12i.w $a0, -1
 ; CHECK-NEXT:    ori $a0, $a0, 1071
 ; CHECK-NEXT:    add.d $a0, $fp, $a0
-; CHECK-NEXT:    bl use
+; CHECK-NEXT:    pcaddu18i $ra, %call36(use)
+; CHECK-NEXT:    jirl $ra, $ra, 0
 ; CHECK-NEXT:    ld.w $a0, $fp, -977
 ; CHECK-NEXT:    addi.d $sp, $sp, 1008
 ; CHECK-NEXT:    ld.d $fp, $sp, 2016 # 8-byte Folded Reload
@@ -57,7 +58,8 @@ define i64 @sext_frame_offset() "frame-pointer"="all" nounwind {
 ; CHECK-NEXT:    lu12i.w $a0, -1
 ; CHECK-NEXT:    ori $a0, $a0, 1071
 ; CHECK-NEXT:    add.d $a0, $fp, $a0
-; CHECK-NEXT:    bl use
+; CHECK-NEXT:    pcaddu18i $ra, %call36(use)
+; CHECK-NEXT:    jirl $ra, $ra, 0
 ; CHECK-NEXT:    ld.w $a0, $fp, -977
 ; CHECK-NEXT:    addi.d $sp, $sp, 1008
 ; CHECK-NEXT:    ld.d $fp, $sp, 2016 # 8-byte Folded Reload
@@ -84,7 +86,8 @@ define i64 @load64_frame_offset() "frame-pointer"="all" nounwind {
 ; CHECK-NEXT:    lu12i.w $a0, -1
 ; CHECK-NEXT:    ori $a0, $a0, 1071
 ; CHECK-NEXT:    add.d $a0, $fp, $a0
-; CHECK-NEXT:    bl use
+; CHECK-NEXT:    pcaddu18i $ra, %call36(use)
+; CHECK-NEXT:    jirl $ra, $ra, 0
 ; CHECK-NEXT:    ld.d $a0, $fp, -977
 ; CHECK-NEXT:    addi.d $sp, $sp, 1008
 ; CHECK-NEXT:    ld.d $fp, $sp, 2016 # 8-byte Folded Reload
@@ -112,7 +115,8 @@ define void @store32_frame_offset() "frame-pointer"="all" nounwind {
 ; CHECK-NEXT:    lu12i.w $a0, -1
 ; CHECK-NEXT:    ori $a0, $a0, 1071
 ; CHECK-NEXT:    add.d $a0, $fp, $a0
-; CHECK-NEXT:    bl use
+; CHECK-NEXT:    pcaddu18i $ra, %call36(use)
+; CHECK-NEXT:    jirl $ra, $ra, 0
 ; CHECK-NEXT:    st.w $zero, $fp, -977
 ; CHECK-NEXT:    addi.d $sp, $sp, 1008
 ; CHECK-NEXT:    ld.d $fp, $sp, 2016 # 8-byte Folded Reload
@@ -138,7 +142,8 @@ define void @store64_frame_offset() "frame-pointer"="all" nounwind {
 ; CHECK-NEXT:    lu12i.w $a0, -1
 ; CHECK-NEXT:    ori $a0, $a0, 1071
 ; CHECK-NEXT:    add.d $a0, $fp, $a0
-; CHECK-NEXT:    bl use
+; CHECK-NEXT:    pcaddu18i $ra, %call36(use)
+; CHECK-NEXT:    jirl $ra, $ra, 0
 ; CHECK-NEXT:    st.d $zero, $fp, -977
 ; CHECK-NEXT:    addi.d $sp, $sp, 1008
 ; CHECK-NEXT:    ld.d $fp, $sp, 2016 # 8-byte Folded Reload

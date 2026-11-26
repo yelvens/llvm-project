@@ -41,6 +41,7 @@ define i32 @XzUnpacker_Code(ptr %0, ptr %1, i32 %2, i64 %3, i64 %4, i1 %5) {
 attributes #0 = { nocallback nofree nosync nounwind willreturn memory(argmem: readwrite) }
 
 ; CHECK-LABEL: XzUnpacker_Code:
-; CHECK: bl memcpy
+; CHECK: pcaddu18i $ra, %call36(memcpy)
+; CHECK-NEXT: jirl $ra, $ra, 0
 ; CHECK-NOT: addi.d $a0, $s2, 768
 ; CHECK: ld.w $s3, $s2, 768

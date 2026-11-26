@@ -413,7 +413,6 @@ define void @caller1024() {
 ; LA64-NEXT:    pcaddu18i $ra, %call36(callee)
 ; LA64-NEXT:    jirl $ra, $ra, 0
 ; LA64-NEXT:    addi.d $sp, $fp, -2032
->>>>>>> be88297f9566 (Fold adjacent addis and sext.w in the late peephole)
 ; LA64-NEXT:    ld.d $fp, $sp, 2016 # 8-byte Folded Reload
 ; LA64-NEXT:    ld.d $ra, $sp, 2024 # 8-byte Folded Reload
 ; LA64-NEXT:    addi.d $sp, $sp, 2032
