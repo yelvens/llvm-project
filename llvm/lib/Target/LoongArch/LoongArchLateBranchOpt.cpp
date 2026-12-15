@@ -184,7 +184,7 @@ bool LoongArchLateBranchOpt::foldStackAddress(MachineBasicBlock &MBB) const {
       continue;
     Register Dst = MI.getOperand(0).getReg();
     Register Base = MI.getOperand(1).getReg();
-    if (!Dst.isPhysical() || !Base.isPhysical() || Dst == Base ||
+    if (!Dst.isPhysical() || !Base.isPhysical() || Base != LoongArch::R3 || Dst == Base ||
         Dst == LoongArch::R3 || Dst == LoongArch::R22 ||
         Dst == LoongArch::R1 || Dst == LoongArch::R0)
       continue;
